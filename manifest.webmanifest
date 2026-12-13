@@ -1,0 +1,14 @@
+{
+  "name": "NULLPOINT — Академия кибербезопасности",
+  "short_name": "NULLPOINT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "ru",
+  "background_color": "#07090e",
+  "theme_color": "#07090e",
+  "icons": [
+    {"src": "./icon192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./icon512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
