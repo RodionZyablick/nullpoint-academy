@@ -1,3 +1,4 @@
+import {books,picks,goals} from './books.js'
 import {visual} from './art.js'
 import {tracks,labs,labNames} from './tracks.js'
 import {privateMode,base,portal,courses,sources} from './data.js'
@@ -38,19 +39,56 @@ const mark=id=>`<button class="mark" data-save="${id}" aria-label="Заклад�
 function card(l,i){return `<div class="lesson"><a href="#read/${l.id}"><span class="num ${done(l.id)?'ok':''}">${done(l.id)?ic(13):String(i+1).padStart(2,'0')}</span><div><b>${esc(l.title)}</b><div class="meta">${ic(15)}${l.min} мин · ${l.extra?'Разбор':l.tasks.length+' задания'}</div></div></a>${mark(l.id)}</div>`}
 const grid=items=>`<div class="lessons">${items.map(card).join('')||'<div class="empty">Здесь пока пусто. <a class="main" href="#track/'+active+'">Выбрать урок</a></div>'}</div>`
 function menu(){
-$('nav').innerHTML=['Обучение','Практика','Справочник','Закладки'].map((t,i)=>`<a href="#${['track','labs','docs','saved'][i]}/${active}" class="${tab===i?'on':''}">${ic(6+i)}${t}</a>`).join('')
+$('nav').innerHTML=['Обучение','Практика','Справочник','Закладки','Книги'].map((t,i)=>`<a href="#${['track','labs','docs','saved','books'][i]}/${active}" class="${tab===i?'on':''}">${ic(i===4?8:i===2?16:6+i)}${t}</a>`).join('')
 $('#find').innerHTML=ic(10)
 $('#access').innerHTML=ic(privateMode?18:11)+(privateMode?'Профиль':'Войти')
 }
+const marks=read('np.books.1')
+const bookKey=(i,j)=>i+'-'+j
+const cover=i=>`<span class="cover" style="--ink:${books[i][3]}"><strong>${books[i][0]}</strong><svg viewBox="0 0 120 88" aria-hidden="true">${Array.from({length:17},(_,k)=>`<${i%2?'rect':'ellipse'} x="25" y="10" width="70" height="65" rx="${i%2?7:35}" ry="${i%2?7:23}" cx="60" cy="44" transform="rotate(${k*(4+i)} 60 44) translate(${Math.sin(k/5)*8} 0)"/>`).join('')}</svg><span>${books[i][2]}</span></span>`
+const nextChapter=i=>marks[bookKey(i,0)]&&!marks[bookKey(i,1)]?1:0
+const bookLink=(i,j=nextChapter(i))=>`#book/${active}/${i}/${j}`
+function shelf(){
+main.innerHTML=`<div class="titlebar"><h1>Книжная полка</h1></div><p>Читай главы в оригинале и выполняй задания на русском. Отметки хранятся в этом браузере.</p><div class="group"><button class="pill on" data-lang="all">Все книги</button><button class="pill" data-lang="RU">На русском</button><button class="pill" data-lang="EN">На английском</button></div><div class="shelf">${books.map(([t,a,l,c,url,chap],i)=>`<a class="volume" data-booklang="${l}" href="${bookLink(i)}">${cover(i)}<div><small>${l} · ${chap.filter((_,j)=>marks[bookKey(i,j)]).length} из 2 глав</small><h3>${t}</h3><p>${a}</p><b>${marks[bookKey(i,0)]?'Продолжить':'Читать'}</b></div></a>`).join('')}</div>`
+main.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
+main.querySelector('[data-lang].on').classList.remove('on');b.classList.add('on')
+main.querySelectorAll('.volume').forEach(v=>v.hidden=b.dataset.lang!=='all'&&b.dataset.lang!==v.dataset.booklang)})}
+function book(i,j){
+if(!Number.isInteger(i)||!books[i]||![0,1].includes(j))return shelf()
+const [title,author,lang,color,origin,chap]=books[i],[name,path,task,q,answer]=chap[j],key=bookKey(i,j),url=origin+path
+main.innerHTML=`<section class="book"><div class="row"><a class="accent" href="#books/${active}">${ic(8)} Все книги</a><a class="quiet" href="#track/${active}">К программе</a></div><h1>${title}</h1><p>${author} · ${lang}</p>
+<div class="group">${chap.map(([t],k)=>`<a class="pill ${k===j?'on':''}" href="${bookLink(i,k)}">${marks[bookKey(i,k)]?'✓ ':''}${t}</a>`).join('')}</div>
+<div class="spread"><div class="paper"><div class="row"><a class="quiet" href="${url}" target="_blank" rel="noopener noreferrer">${new URL(url).host}</a><button class="pill" id="focus">Во весь экран</button></div><iframe title="${name}" referrerpolicy="no-referrer" sandbox="allow-scripts" src="${url}"></iframe></div>
+<div><section class="panel"><h3>Задание к главе</h3><p class="pad">${task}</p><details><summary>${q}</summary><p class="pad">${answer}</p></details><button class="main" id="checkpage" aria-pressed="${!!marks[key]}">${marks[key]?'Прочитано ✓':'Отметить прочитанным'}</button><a href="${j?'#sim/'+active:bookLink(i,1)}">${j?'К тренажёру':'Следующая глава'}</a></section><small>Встроенная версия с сайта издателя. Если глава не открылась, нажми на адрес над книгой.</small></div></div></section>`
+$('#checkpage').onclick=e=>{marks[key]=!marks[key];write('np.books.1',marks);e.target.setAttribute('aria-pressed',String(!!marks[key]));e.target.textContent=marks[key]?'Прочитано ✓':'Отметить прочитанным';main.querySelectorAll('.group a')[j].textContent=(marks[key]?'✓ ':'')+name}
+$('#focus').onclick=e=>{let full=$('.paper').classList.toggle('full');e.target.textContent=full?'Свернуть':'Во весь экран'}
+}
+function challenge(){
+const [q,items,correct,reason]=goals[active]
+openModal(head('Быстрая проверка')+`<p>${q}</p>${items.map((v,k)=>`<button class="choice" data-quick="${k}">${v}</button>`).join('')}<p id="feedback" role="status"></p><a class="btn" href="#sim/${active}">Проверить в тренажёре</a>`)
+modal.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{modal.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected');$('#feedback').textContent=(+b.dataset.quick===correct?'Верно. ':'Попробуй ещё раз. ')+reason})}
+
+const readingStep=(i,j=nextChapter(i))=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${books[i][5][j][0]}</p></div>${ic(8)}</a>`
+function roadmap(filtered,all,next){
+if(filter)return grid(filtered)
+const chapters=[['Доступ и риски','Веб и данные','Криптография','Управление доступом','Работа аналитика','Расследование'],['Путь пакета','Транспорт и протоколы','Диагностика'],['Основы Python','Код и данные','Веб-разработка','Интерфейсы'],['Основы системы','Ресурсы и службы','Права и окружение','Автоматизация'],['Веб и HTTP','Ответы и кэш','Запросы SQL','Транзакции и защита','Ограничения API'],['Инфраструктура','Надёжность']][active]
+const size=Math.ceil((all.length-(privateMode?4:0))/chapters.length)
+if(privateMode)chapters.unshift('Инженерные разборы')
+return chapters.map((title,k)=>{
+let start=privateMode?4+(k-1)*size:k*size,units=privateMode&&!k?all.slice(0,4):all.slice(start,start+size),has=units.includes(next),idx=picks[active][k%picks[active].length]
+if(!units.length)return ''
+return `<details class="module" ${has?'open':''}><summary><span class="step">${String(k+1).padStart(2,'0')}</span><b>${title}</b><small>${units.filter(l=>done(l.id)).length}/${units.length}</small></summary>${grid(units)}${k<2*picks[active].length?readingStep(idx,Math.floor(k/picks[active].length)):''}</details>`}).join('')
+}
+
 function home(){
 let [label,name,color,desc,ids,lab]=tracks[active],all=list(),num=count(active),last=all.filter(l=>get(l.id).touched&&!done(l.id)).sort((a,b)=>get(b.id).touched-get(a.id).touched)[0],next=last||all.find(l=>!done(l.id))||all[0]
 const filtered=all.filter(l=>filter===0||filter===1&&!done(l.id)||filter===2&&done(l.id)||filter===3&&l.extra)
-main.innerHTML=`<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${ic(active)} ${ids.length} уроков · ${Math.round(all.reduce((s,l)=>s+l.min,0)/60*10)/10} ч</div><h1>${name}</h1><p>${desc}</p><div class="actions"><a class="main" href="#read/${next.id}">${ic(12)}${num===ids.length?'Повторить':num||last?'Продолжить':'Начать курс'}</a><a class="btn" href="#sim/${active}">${ic(7)}Тренажёр</a></div></div></section>
-${trackLinks()}<div class="split"><section><div class="titlebar"><h2>Программа курса<span class="counter">${filtered.length}</span></h2><button class="pill" data-do="filter">${ic(16)}${['Все уроки','Осталось','Пройдено','Разборы'][filter]}</button></div>${grid(filtered)}</section>
+main.innerHTML=`<div class="campus"><div class="rail"><h3>Направления</h3>${trackLinks()}<a class="bookshelf" href="#books/${active}">${ic(8)}Книжная полка</a></div><div class="desk"><section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${ic(active)} ${ids.length} уроков · ${Math.round(all.reduce((s,l)=>s+l.min,0)/60*10)/10} ч</div><h1>${name}</h1><p>${desc}</p><div class="actions"><a class="main" href="#read/${next.id}">${ic(12)}${num===ids.length?'Повторить':num||last?'Продолжить':'Начать курс'}</a><a class="btn" href="#sim/${active}">${ic(7)}Тренажёр</a></div></div></section>
+<div class="pulse"><button data-do="quick">${ic(12)}<span><b>Быстрая проверка</b><small>Один вопрос по теме</small></span></button><a href="#labs/${active}">${ic(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a><a href="${bookLink(picks[active][0])}">${ic(8)}<span><b>Читать по теме</b><small>${books[picks[active][0]][0]}</small></span></a></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${filtered.length}</span></h2><button class="pill" data-do="filter">${ic(16)}${['Все уроки','Осталось','Пройдено','Разборы'][filter]}</button></div>${roadmap(filtered,all,next)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor(100*num/ids.length)}%</b></div><div class="progress"><div style="width:${100*num/ids.length}%"></div></div><small>Пройдено ${num} из ${ids.length} уроков</small></div>
-<div class="panel"><h3>По теме курса</h3><a href="#labs/${active}">${ic(7)}Практические задания</a><a href="#docs/${active}">${ic(8)}Документация</a><a href="${legacy}lab/${lab}">${ic(3)}${labNames[lab]}</a></div>
+<div class="panel readnow"><h3>Книга курса</h3>${readingStep(picks[active][0])}<a class="btn" href="#books/${active}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${active}">${ic(7)}Практические задания</a><a href="#docs/${active}">${ic(8)}Документация</a><a href="${legacy}lab/${lab}">${ic(3)}${labNames[lab]}</a></div>
 <div class="panel"><h3>${privateMode?'Мои записи':'Личный кабинет'}</h3><p class="hint">${privateMode?'Заметки и закладки доступны на твоих устройствах.':'Инженерные разборы, заметки и прогресс между устройствами.'}</p>${privateMode?'<a class="main" href="#saved/'+active+'">Открыть записи</a>':'<button class="main" data-do="account">Войти в кабинет</button>'}</div>
-</aside></div>`
+</aside></div></div></div>`
 stop=visual($('canvas'),active,color)
 }
 const optionRow=(type,n)=>`<div class="group">${tracks.map(([s],i)=>`<a class="pill ${n===i?'on':''}" href="#${type}/${i}">${s}</a>`).join('')}</div>`
@@ -81,7 +119,7 @@ main.innerHTML=`<article class="reader"><div class="row bar2"><a href="#track/${
 ${l.code?'<pre>'+esc(l.code)+'</pre>':''}<h2>Разбор по шагам</h2><ol>${l.steps.map(([a,b])=>'<li><b>'+esc(a)+'</b>. '+esc(b)+'</li>').join('')}</ol>
 <div class="panel quiz"><h3>Проверь себя</h3>${l.tasks.map((t,i)=>`<form class="question" data-index="${i}"><b>${esc(t.q)}</b>${t.choices.length?t.choices.map(v=>`<button class="choice" type="submit">${esc(v)}</button>`).join(''):'<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>'}<div class="result" role="status"></div></form>`).join('')}</div>
 ${privateMode?`<label for="memo">Моя заметка</label><textarea id="memo" maxlength="4000" placeholder="Что стоит запомнить?">${esc(get(id).memo)}</textarea><button class="btn" id="saveMemo">Сохранить заметку</button>`:''}
-<div class="actions pad"><button id="finish" class="main">${ic(13)}${done(id)?'Пройдено':'Завершить урок'}</button><a class="btn" href="${next===undefined?'#track/'+active:'#read/'+next}">${next===undefined?'К программе':'Следующий урок'}</a><a class="btn" href="#sim/${active}">Тренажёр</a></div>${!l.extra?'<a class="quiet" href="'+legacy+'lesson/'+id+'">Урок в классической версии</a>':''}</article>`
+${readingStep(picks[active][Math.floor(pos/4)%picks[active].length])}<div class="actions pad"><button id="finish" class="main">${ic(13)}${done(id)?'Пройдено':'Завершить урок'}</button><a class="btn" href="${next===undefined?'#track/'+active:'#read/'+next}">${next===undefined?'К программе':'Следующий урок'}</a><a class="btn" href="#sim/${active}">Тренажёр</a></div>${!l.extra?'<a class="quiet" href="'+legacy+'lesson/'+id+'">Урок в классической версии</a>':''}</article>`
 let norm=s=>String(s).trim().replace(/\s+/g,' ').toLowerCase().replaceAll('ё','е')
 document.querySelectorAll('form').forEach((f,i)=>f.onsubmit=e=>{
 e.preventDefault();let task=l.tasks[i],b=e.submitter,ok=norm(f.elements.answer?.value??b?.textContent)===norm(task.answer)
@@ -105,9 +143,11 @@ let [route,arg]=location.hash.slice(1).split('/'),id=Number(arg)||0
 if(!privateMode&&/^(home|map|lab|lesson|project|settings|review|library|badges|notes|stats|challenges|exam)$/.test(route)){location.replace(legacy+location.hash.slice(1));return}
 active=route==='read'&&courses[id]?trackOf(id):tracks[id]?id:0
 document.documentElement.style.setProperty('--a',tracks[active][2])
-filter=0;tab=route==='docs'?2:route==='saved'?3:['labs','sim'].includes(route)?1:0;menu()
+filter=0;tab=['books','book'].includes(route)?4:route==='docs'?2:route==='saved'?3:['labs','sim'].includes(route)?1:0;menu()
 if(route==='read'&&courses[id])lesson(id)
 else if(route==='sim')simulate()
+else if(route==='book'){let [,,i,j]=location.hash.split('/');book(Number(i),Number(j))}
+else if(tab===4)shelf()
 else if(tab===2)docs()
 else if(tab===3)saved()
 else if(tab===1)practice()
@@ -122,6 +162,7 @@ if(b.dataset.save!==undefined){
 let id=Number(b.dataset.save),value=!get(id).saved;b.disabled=true
 if(await save(id,'saved',value)){b.setAttribute('aria-pressed',String(value));toast(value?'В закладках':'Закладка удалена');if(tab===3)saved()}
 b.disabled=false}
+if(b.dataset.do==='quick')challenge()
 if(b.id==='find')search()
 if(b.id==='access'||b.dataset.do==='account')account()
 if(b.dataset.do==='close')dialog.close()
