@@ -41,11 +41,11 @@ const grid=items=>`<div class="lessons">${items.map(card).join('')||'<div class=
 function menu(){
 $('nav').innerHTML=['Обучение','Практика','Справочник','Закладки','Книги'].map((t,i)=>`<a href="#${['track','labs','docs','saved','books'][i]}/${active}" class="${tab===i?'on':''}">${ic(i===4?8:i===2?16:6+i)}${t}</a>`).join('')
 $('#find').innerHTML=ic(10)
-$('#access').innerHTML=ic(privateMode?18:11)+(privateMode?'Профиль':'Войти')
+$('#access').innerHTML=ic(privateMode||client?.uid?18:11)+(privateMode||client?.uid?'Профиль':'Войти')
 }
 const marks=read('np.books.1')
 const bookKey=(i,j)=>i+'-'+j
-const cover=i=>`<span class="cover" style="--ink:${books[i][3]}"><strong>${books[i][0]}</strong><svg viewBox="0 0 120 88" aria-hidden="true">${Array.from({length:17},(_,k)=>`<${i%2?'rect':'ellipse'} x="25" y="10" width="70" height="65" rx="${i%2?7:35}" ry="${i%2?7:23}" cx="60" cy="44" transform="rotate(${k*(4+i)} 60 44) translate(${Math.sin(k/5)*8} 0)"/>`).join('')}</svg><span>${books[i][2]}</span></span>`
+const cover=i=>`<span class="cover" aria-hidden="true" style="--ink:${books[i][3]}"><strong>${i===3?'Rust':books[i][0]}</strong><svg viewBox="0 0 120 88" aria-hidden="true">${Array.from({length:17},(_,k)=>`<${i%2?'rect':'ellipse'} x="25" y="10" width="70" height="65" rx="${i%2?7:35}" ry="${i%2?7:23}" cx="60" cy="44" transform="rotate(${k*(4+i)} 60 44) translate(${Math.sin(k/5)*8} 0)"/>`).join('')}</svg><span>${books[i][2]}</span></span>`
 const nextChapter=i=>marks[bookKey(i,0)]&&!marks[bookKey(i,1)]?1:0
 const bookLink=(i,j=nextChapter(i))=>`#book/${active}/${i}/${j}`
 function shelf(){
@@ -65,7 +65,7 @@ $('#focus').onclick=e=>{let full=$('.paper').classList.toggle('full');e.target.t
 }
 function challenge(){
 const [q,items,correct,reason]=goals[active]
-openModal(head('Быстрая проверка')+`<p>${q}</p>${items.map((v,k)=>`<button class="choice" data-quick="${k}">${v}</button>`).join('')}<p id="feedback" role="status"></p><a class="btn" href="#sim/${active}">Проверить в тренажёре</a>`)
+openModal(head('Быстрая проверка')+`<p>${q}</p>${items.map((v,k)=>`<button class="choice" data-quick="${k}">${v}</button>`).join('')}<p id="feedback" role="status"></p><a class="btn" href="#sim/${active}">Открыть тренажёр</a>`)
 modal.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{modal.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected');$('#feedback').textContent=(+b.dataset.quick===correct?'Верно. ':'Попробуй ещё раз. ')+reason})}
 
 const readingStep=(i,j=nextChapter(i))=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${books[i][5][j][0]}</p></div>${ic(8)}</a>`
@@ -87,7 +87,7 @@ main.innerHTML=`<div class="campus"><div class="rail"><h3>Направления
 <div class="pulse"><button data-do="quick">${ic(12)}<span><b>Быстрая проверка</b><small>Один вопрос по теме</small></span></button><a href="#labs/${active}">${ic(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a><a href="${bookLink(picks[active][0])}">${ic(8)}<span><b>Читать по теме</b><small>${books[picks[active][0]][0]}</small></span></a></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${filtered.length}</span></h2><button class="pill" data-do="filter">${ic(16)}${['Все уроки','Осталось','Пройдено','Разборы'][filter]}</button></div>${roadmap(filtered,all,next)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor(100*num/ids.length)}%</b></div><div class="progress"><div style="width:${100*num/ids.length}%"></div></div><small>Пройдено ${num} из ${ids.length} уроков</small></div>
 <div class="panel readnow"><h3>Книга курса</h3>${readingStep(picks[active][0])}<a class="btn" href="#books/${active}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${active}">${ic(7)}Практические задания</a><a href="#docs/${active}">${ic(8)}Документация</a><a href="${legacy}lab/${lab}">${ic(3)}${labNames[lab]}</a></div>
-<div class="panel"><h3>${privateMode?'Мои записи':'Личный кабинет'}</h3><p class="hint">${privateMode?'Заметки и закладки доступны на твоих устройствах.':'Инженерные разборы, заметки и прогресс между устройствами.'}</p>${privateMode?'<a class="main" href="#saved/'+active+'">Открыть записи</a>':'<button class="main" data-do="account">Войти в кабинет</button>'}</div>
+<div class="panel"><h3>${privateMode||client?.write?'Мои записи':'Личный кабинет'}</h3><p class="hint">${privateMode||client?.write?'Записи сохраняются на сервере.':'Инженерные разборы, заметки и прогресс между устройствами.'}</p>${privateMode||client?.write?'<a class="main" href="#saved/'+active+'">Открыть записи</a>':'<button class="main" data-do="account">Войти в кабинет</button>'}</div>
 </aside></div></div></div>`
 stop=visual($('canvas'),active,color)
 }
@@ -103,14 +103,43 @@ $('#controls').oninput=e=>{let i=e.target.id.slice(1);$('#v'+i).textContent=e.ta
 $('#controls').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;v[b.dataset.i]=+b.dataset.k;b.parentNode.querySelector('.on').classList.remove('on');b.classList.add('on');show()};show()
 }
 function saved(){let ids=courses.filter(l=>get(l.id).saved||get(l.id).memo)
-main.innerHTML=`<h1>Закладки и заметки</h1><p class="pad">${privateMode?'Привязаны к твоему аккаунту.':'Закладки сохраняются в этом браузере. Для личных заметок войди в кабинет.'}</p>${grid(ids)}`}
+main.innerHTML=`<h1>Закладки и заметки</h1><p class="pad">${privateMode||client?.write?'Привязаны к твоему аккаунту.':'Закладки сохраняются в этом браузере. Для личных заметок войди в кабинет.'}</p>${grid(ids)}`}
 function search(){
 openModal(head('Поиск по академии')+'<input type="search" aria-label="Поиск" placeholder="Например, Python или DNS"><div id="matches"></div>')
 let input=$('#modal input');input.oninput=()=>{let q=input.value.trim().toLowerCase();let out=courses.filter(l=>[l.title,l.goal,l.tech,l.plain,l.code].join(' ').toLowerCase().includes(q)).sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q)))
 $('#matches').innerHTML=out.map(l=>`<a href="#read/${l.id}">${esc(l.title)}<small class="hint">${tracks[trackOf(l.id)][1]}</small></a>`).join('')||'<p>Совпадений нет. Попробуй другое слово.</p>'};input.oninput();input.focus()}
+let client=null
+function cloudAccount(){
+ const fail=()=>{let msg=$('#autherror');if(msg)msg.textContent='Не удалось выполнить действие. Проверь вход, сеть и разрешения.'}
+ const action=(el,fn)=>{if(el)el.onclick=async()=>{el.disabled=true;try{await fn()}catch{fail()}finally{el.disabled=false}}}
+ modal.insertAdjacentHTML('afterbegin','<div id="autherror" role="status"></div>')
+ if(!client.uid){
+ $('#autherror').insertAdjacentHTML('afterend','<p>Ученикам доступна синхронизация после одобрения владельцем. Для входа используется Google. Заявка отправляется отдельно.</p><button id="google" class="main">Войти через Google</button>')
+ action($('#google'),client.login);return
+ }
+ const roles={owner:'Владелец',student:'Ученик',pending:'Заявка на рассмотрении',guest:'Гость',blocked:'Доступ к синхронизации закрыт',error:'Ошибка подключения к базе'}
+ openModal(head('Профиль')+`<p>${esc(client.email)} · ${roles[client.role]}</p><div id="autherror" role="status"></div>${client.apply?'<p>Администратор увидит твою почту и статус заявки. После одобрения в Firestore будут сохраняться личные заметки, закладки и прогресс уроков.</p><button id="apply" class="main">Запросить доступ</button>':''}${client.write?'<p>Прогресс и записи синхронизируются отдельно от гостевых данных.</p>':''}<div class="group"><button class="btn" id="leave">Выйти</button><button class="btn" id="refresh">Обновить</button>${client.page?'<button class="main" id="manage">Управление доступом</button>':''}</div><section id="requests"></section><a class="quiet" href="${portal}" rel="noreferrer">Кабинет владельца · ChatGPT</a>`)
+ action($('#apply'),client.apply);action($('#leave'),client.logout);action($('#refresh'),()=>location.reload())
+ async function page(after){
+ const {rows,cursor}=await client.page(after),out=$('#requests')
+ if(!out)return
+ out.innerHTML=rows.length?'':'Заявок нет'
+ for(const row of rows){
+ const item=document.createElement('div')
+ item.innerHTML=`<p>${esc(row.email)} · ${roles[row.role]}</p><div class="group"><button class="btn" data-role="student">Одобрить</button><button class="btn" data-role="blocked">Заблокировать</button></div>`
+ out.append(item)
+ item.querySelectorAll('button').forEach(b=>{b.disabled=b.dataset.role===row.role;action(b,async()=>{await row.change(b.dataset.role);await page(after)})})
+ }
+ if(rows.length===50){const b=document.createElement('button');b.textContent='Ещё заявки';out.append(b);action(b,()=>page(cursor))}
+ }
+ action($('#manage'),()=>page())
+}
+
+
 function account(){
 let total=courses.filter(l=>done(l.id)).length
-openModal(head(privateMode?'Личный кабинет':'Вход в академию')+(privateMode?`<p>Пройдено ${total} из ${courses.length} уроков. ${portal?'Доступ через твой аккаунт ChatGPT.':'Личный сервер.'}</p><div class="actions"><a href="#saved/${active}" class="main">Мои записи</a><a class="btn" href="${base}">Открытый курс</a><a class="btn" target="_top" href="${portal?'/signout-with-chatgpt?return_to=/':'/logout'}">Выйти</a></div>`:`<p>В личном кабинете доступны дополнительные инженерные разборы, личные заметки и прогресс между устройствами. Доступ только для владельца.</p><a class="main" target="_top" rel="noreferrer" href="${portal}#track/${active}">${ic(11)}Войти через ChatGPT</a><p class="hint">Открытая программа и её прогресс останутся в этом браузере.</p><a class="quiet" href="${legacy}home">Открыть классическую версию</a>`))}
+openModal(head(privateMode?'Личный кабинет':'Вход в академию')+(privateMode?`<p>Пройдено ${total} из ${courses.length} уроков. ${portal?'Доступ через твой аккаунт ChatGPT.':'Личный сервер.'}</p><div class="actions"><a href="#saved/${active}" class="main">Мои записи</a><a class="btn" href="${base}">Открытый курс</a><a class="btn" target="_top" href="${portal?'/signout-with-chatgpt?return_to=/':'/logout'}">Выйти</a></div>`:`<p>Отдельный кабинет владельца с инженерными разборами и личными записями.</p><a class="main" target="_top" rel="noreferrer" href="${portal}#track/${active}">${ic(11)}Войти через ChatGPT</a><p class="hint">В гостевом режиме прогресс хранится в этом браузере.</p><a class="quiet" href="${legacy}home">Открыть классическую версию</a>`))
+if(client)cloudAccount()}
 
 function lesson(id){
 let l=courses[id],ids=tracks[active][4],pos=ids.indexOf(id),next=ids[pos+1],solved=new Set()
@@ -118,7 +147,7 @@ main.innerHTML=`<article class="reader"><div class="row bar2"><a href="#track/${
 <div class="meta">Урок ${pos+1} из ${ids.length} · ${l.min} мин</div><h1>${esc(l.title)}</h1><p class="lead">${esc(l.goal)}</p><p>${esc(l.plain)}</p>${l.analogy?'<div class="block"><b>Пример</b><p>'+esc(l.analogy)+'</p></div>':''}<h2>Как это работает</h2><p>${esc(l.tech)}</p>
 ${l.code?'<pre>'+esc(l.code)+'</pre>':''}<h2>Разбор по шагам</h2><ol>${l.steps.map(([a,b])=>'<li><b>'+esc(a)+'</b>. '+esc(b)+'</li>').join('')}</ol>
 <div class="panel quiz"><h3>Проверь себя</h3>${l.tasks.map((t,i)=>`<form class="question" data-index="${i}"><b>${esc(t.q)}</b>${t.choices.length?t.choices.map(v=>`<button class="choice" type="submit">${esc(v)}</button>`).join(''):'<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>'}<div class="result" role="status"></div></form>`).join('')}</div>
-${privateMode?`<label for="memo">Моя заметка</label><textarea id="memo" maxlength="4000" placeholder="Что стоит запомнить?">${esc(get(id).memo)}</textarea><button class="btn" id="saveMemo">Сохранить заметку</button>`:''}
+${privateMode||client?.write?`<label for="memo">Моя заметка</label><textarea id="memo" maxlength="4000" placeholder="Что стоит запомнить?">${esc(get(id).memo)}</textarea><button class="btn" id="saveMemo">Сохранить заметку</button>`:''}
 ${readingStep(picks[active][Math.floor(pos/4)%picks[active].length])}<div class="actions pad"><button id="finish" class="main">${ic(13)}${done(id)?'Пройдено':'Завершить урок'}</button><a class="btn" href="${next===undefined?'#track/'+active:'#read/'+next}">${next===undefined?'К программе':'Следующий урок'}</a><a class="btn" href="#sim/${active}">Тренажёр</a></div>${!l.extra?'<a class="quiet" href="'+legacy+'lesson/'+id+'">Урок в классической версии</a>':''}</article>`
 let norm=s=>String(s).trim().replace(/\s+/g,' ').toLowerCase().replaceAll('ё','е')
 document.querySelectorAll('form').forEach((f,i)=>f.onsubmit=e=>{
@@ -127,16 +156,19 @@ f.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',x===b))
 f.querySelector('.result').textContent=(ok?'Верно. ':'Попробуй ещё раз. ')+task.why
 if(ok)solved.add(i);else solved.delete(i)
 })
-if(privateMode)$('#saveMemo').onclick=async()=>{if(await save(id,'memo',$('#memo').value))toast('Заметка сохранена')}
+if(privateMode||client?.write)$('#saveMemo').onclick=async()=>{if(await save(id,'memo',$('#memo').value))toast('Заметка сохранена')}
 $('#finish').onclick=async()=>{if(done(id))return toast('Урок уже пройден')
 if(solved.size<l.tasks.length){toast('Ответь на все вопросы урока');document.querySelectorAll('.question')[l.tasks.findIndex((_,i)=>!solved.has(i))].scrollIntoView({block:'center'});return}
 if(await save(id,'done',true)){if($('#finish'))$('#finish').textContent='Пройдено';toast('Урок завершён')}}
 if(!done(id))save(id,'visit',true)
 }
 async function save(id,key,value){
+if(client?.write){
+try{await client.write(id,key,value)}catch{toast('Запись не сохранена. Проверь сеть и доступ.');return false}
+} else 
 if(privateMode){
 try{let r=await fetch('./api/state',{method:'POST',headers:{'Content-Type':'application/json','X-Nullpoint':'1'},body:JSON.stringify({id,key,value})});if(!r.ok)throw Error()}catch{toast('Не удалось сохранить. Проверь соединение и вход.');return false}}
-state[id]={...get(id),...(key==='visit'?{}:{[key]:value}),touched:Date.now()};if(!privateMode)write('np.academy.v2',state);return true}
+state[id]={...get(id),...(key==='visit'?{}:{[key]:value}),touched:Date.now()};if(!privateMode&&!client?.write)write('np.academy.v2',state);return true}
 function render(){
 stop?.();dialog.close()
 let [route,arg]=location.hash.slice(1).split('/'),id=Number(arg)||0
@@ -178,6 +210,15 @@ async function init(){
 if(privateMode){
 try{let response=await fetch('./api/state',{cache:'no-store'});if(!response.ok)throw Error();state=await response.json()}catch{main.innerHTML='<p>Личный кабинет недоступен. Проверь вход и соединение.</p><a class="btn" href="./">Повторить</a>';return}
 }else{state=read('np.academy.v2');progress=read('nullpoint.v1');if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})}
+if(!privateMode){
+try{
+const {config}=await import('./settings.js')
+if(config){
+ client=await (await import('./cloud.js')).connect(config)
+ if(client.lessons){state=client.lessons;progress={}}
+}
+}catch{toast('Синхронизация недоступна. Работает гостевой режим.')}
+}
 render();window.onhashchange=render
 }
 init()
