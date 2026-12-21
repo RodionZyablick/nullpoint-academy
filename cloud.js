@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
 import {initializeAuth,browserSessionPersistence,browserPopupRedirectResolver,signInWithPopup,GoogleAuthProvider,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import {getFirestore,doc,getDocFromServer,getDocsFromServer,setDoc,updateDoc,collection,query,limit,startAfter,serverTimestamp,onSnapshot,orderBy,documentId} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'
+import {getFirestore,runTransaction,doc,getDocFromServer,getDocsFromServer,setDoc,updateDoc,collection,query,limit,startAfter,serverTimestamp,onSnapshot,orderBy,documentId} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'
 
 export async function connect(config){
  const app=initializeApp(config,'academy')
@@ -39,6 +39,14 @@ export async function connect(config){
  const ref=collection(db,'users',uid,'lessons')
  const rows=await getDocsFromServer(ref)
  session.lessons=Object.fromEntries(rows.docs.map(d=>[d.id,{...d.data(),touched:d.data().touched?.toMillis()||0}]))
+ // Compare the last seen text within the same transaction as the write.
+ session.saveMemo=(id,base,memo)=>runTransaction(db,async tx=>{
+   const target=doc(ref,String(id))
+   const value=(await tx.get(target)).data()?.memo??''
+   if(value!==base && value!==memo)return {conflict:true,value}
+   if(value!==memo)tx.set(target,{memo,touched:serverTimestamp()},{merge:true})
+   return {conflict:false}
+ })
  session.write=(id,key,v)=>setDoc(doc(ref,String(id)),{...(key==='visit'?{}:{[key]:v}),touched:serverTimestamp()},{merge:true})
  onSnapshot(admin?owner:request,d=>{if(!d.metadata.fromCache&&(admin?d.data()?.enabled!==true:d.data()?.role!=='student'))location.reload()},()=>{document.body.replaceChildren('Доступ изменился. Обнови страницу.')})
  }

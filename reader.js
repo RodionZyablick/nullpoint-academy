@@ -182,10 +182,18 @@ if(!out.children.length)out.textContent='Нет совпадений'};$('#term'
 $('#typeset').onclick=()=>{openModal(head('Вид страницы')+'<div class="group"><button class="btn" data-do="less">А−</button><button class="btn" data-do="more">А+</button><button class="btn" id="family">Шрифт</button><button class="btn" id="lines">Интервал</button></div><div class="group"><button class="pill" data-theme="dark">Ночь</button><button class="pill" data-theme="paper">Бумага</button><button class="pill" data-theme="day">День</button></div>')
 modal.querySelectorAll('button:not([data-do=close])').forEach(b=>b.onclick=()=>{let k=position();if(b.dataset.theme)pref.theme=b.dataset.theme;if(b.id==='family')pref.serif=!pref.serif;if(b.id==='lines')pref.spacing=pref.spacing==='wide'?'regular':'wide';write('np.layout',pref);format();requestAnimationFrame(()=>nodes[k]?.scrollIntoView())})}
 $('#pin').setAttribute('aria-pressed',String(pin>=0));$('#pin').onclick=()=>{let k=position(),was={k:pin}
-openModal(head('Закладка главы')+`<p>${esc(nodes[k]?.textContent.slice(0,140))}</p><button class="main" id="pinnew">Запомнить этот абзац</button>${Number.isInteger(was.k)&&was.k>=0?'<button class="choice" id="goto">К сохранённому абзацу</button>':''}`);$('#pinnew').onclick=()=>{pin=k;$('#pin').setAttribute('aria-pressed','true');savePlace(true);dialog.close();toast('Закладка сохранена')};if($('#goto'))$('#goto').onclick=()=>jump(was.k)}
+openModal(head('Закладка главы')+`<p>${esc(nodes[k]?.textContent.slice(0,140))}</p><button class="main" id="pinnew">Запомнить этот абзац</button>${Number.isInteger(was.k)&&was.k>=0?'<button class="choice" id="goto">К сохранённому абзацу</button><button class="choice" id="unpin">Убрать закладку</button>':''}`);$('#pinnew').onclick=()=>{pin=k;$('#pin').setAttribute('aria-pressed','true');savePlace(true);dialog.close();toast('Закладка сохранена')};if($('#goto')){
+ $('#goto').onclick=()=>jump(was.k)
+ $('#unpin').onclick=()=>{pin=-1;$('#pin').setAttribute('aria-pressed','false');savePlace(true);dialog.close();toast('Закладка удалена')}
+}}
 $('#checkpage').onclick=e=>{marks[key]=!marks[key];if(!client?.uid)syncMark(key,marks[key]);e.target.textContent=marks[key]?'Прочитано ✓':'Отметить прочитанным';savePlace(true)}
 document.title=title+' · '+toc(i,j)
-if(pos?.at>0)jump(Math.min(pos.at,nodes.length-1))
+const destination=location.hash.endsWith('?pin')&&pin>=0?pin:pos?.at
+if(destination>0)jump(Math.min(destination,nodes.length-1))
+if(location.hash.endsWith('?pin')&&nodes[pin]){
+ const target=nodes[pin]
+ target.classList.add('flash');setTimeout(()=>target.classList.remove('flash'),2300)
+}
 update();savePlace()
 }
 
@@ -196,6 +204,14 @@ function search(needle){
  .filter(({name,i})=>(name+' '+books[i][0]).toLowerCase().includes(needle)).slice(0,4)
  .map(({name,i,j})=>`<a href="${bookLink(i,j)}">${esc(name)}<small class="hint">${esc(books[i][0])}</small></a>`).join('')
 }
+function pins(){
+ return Object.entries(reading).flatMap(([key,r])=>{
+   const [i,j]=key.split('-').map(Number)
+   if(!catalogue[i]?.[j]||!Number.isInteger(r?.pin)||r.pin<0)return []
+   return [{book:true,label:books[i][0],title:toc(i,j),symbol:8,color:books[i][3],
+     href:bookLink(i,j)+'?pin',time:r.time,pin:r.pin}]
+ })
+}
 libraryState()
-return {close,search,historyCard,shelf,book,bookLink,toc,nextChapter,readingStep:(i,j)=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${esc(toc(i,j??nextChapter(i)))}</p></div>${ic(8)}</a>`,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
+return {close,pins,search,historyCard,shelf,book,bookLink,toc,nextChapter,readingStep:(i,j)=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${esc(toc(i,j??nextChapter(i)))}</p></div>${ic(8)}</a>`,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
 }

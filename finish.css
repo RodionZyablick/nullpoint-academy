@@ -92,3 +92,44 @@ body[data-route="book"]{padding-bottom:0}
  .entry:nth-child(2){animation-delay:.045s}.entry:nth-child(3){animation-delay:.09s}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Saved material and the private lesson editor */
+.notebook{max-width:1040px;margin:20px auto 64px}
+.notebook h1{margin-bottom:6px}
+.shelfIntro{margin:0 0 25px;color:var(--sub);font-size:15px}
+.noteTools,.noteTabs,.noteTools label,.memoSave,.memoTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.noteTools,.memoSave,.memoTitle{justify-content:space-between}
+.noteTools label{position:relative;flex:1 1 275px}
+.noteTools label svg{position:absolute;left:14px;color:var(--sub);pointer-events:none}
+.noteTools input{width:100%;min-width:0;height:48px;padding:0 12px 0 44px;margin:0;border:1px solid #34414d;background:#0b121a;border-radius:14px;font-size:16px}
+.noteTabs{gap:6px}
+.noteTabs .pill{min-height:43px;gap:7px}
+.noteTabs b{font:600 12px system-ui;opacity:.8}
+.noteTabs button[aria-pressed=true]{color:var(--a);border-color:var(--edge);background:var(--t)}
+.noteGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,308px),1fr));gap:14px;margin-top:22px}
+.noteGrid article,.memoEditor,.noteGrid .empty{border:1px solid var(--line);background:var(--card);border-radius:18px}
+.noteGrid article{position:relative;overflow:hidden;transition:border-color .25s}
+.noteGrid article:hover,.noteGrid article:focus-within{border-color:var(--accent)}
+.noteGrid article a{display:flex;flex-direction:column;align-items:start;gap:12px;min-height:174px;height:100%;padding:20px;overflow-wrap:anywhere}
+.noteGrid article small{color:var(--accent);font-weight:750;display:flex;gap:8px;align-items:center;padding-right:30px}
+.noteGrid h3{margin:0;font-size:19px;line-height:1.35;color:#f5f8fa}
+.noteGrid article p{color:#c1ccd5;white-space:pre-line;font-size:15px;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.noteGrid article span{color:var(--accent);font-weight:700;font-size:14px;margin-top:auto}
+.noteGrid .mark{position:absolute;top:8px;right:8px;color:var(--accent)}
+.noteGrid .empty{grid-column:1/-1;background:linear-gradient(150deg,var(--t),var(--card));padding:42px 15px}
+.noteGrid .empty p{max-width:440px;margin:14px auto 22px}
+.noteGrid .empty .group{justify-content:center;flex-wrap:wrap}
+.noteGrid .empty a{margin:0}
+.memoEditor{margin:22px 0;padding:clamp(14px,3vw,24px);scroll-margin:90px}
+.memoTitle label{font-weight:800}
+.memoTitle small,.memoSave span{font-size:13px;color:var(--sub)}
+.memoSave .warn{color:#ffbd84}
+.memoEditor textarea{min-height:140px;font-size:max(16px,var(--font));line-height:1.55}
+.memoEditor .conflict{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.memoEditor .conflict p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.memoEditor .conflict .group{flex-wrap:wrap}
+@media(max-width:560px){
+ .noteTabs{width:100%}.noteTabs .pill{padding:0 8px;flex:auto;gap:4px;font-size:13px}
+ .noteGrid{gap:11px;margin-top:14px}.shelfIntro{font-size:14px;margin-bottom:16px}
+ .noteGrid article a{min-height:153px;padding:17px}
+}

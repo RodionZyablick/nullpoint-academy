@@ -1,3 +1,4 @@
+import {createNotes, savedView} from '../notebook.js';
 import { startPractice } from '../practice.js';
 import {createLibrary} from "../reader.js";
 import { n as e } from "./rolldown-runtime-Dl_DZoUm.js";
@@ -1210,9 +1211,9 @@ function Ke() {
     }),
     o());
 }
+let notes
 function qe() {
-  let e = C.filter((e) => W(e.id).saved || (Z?.write && W(e.id).memo));
-  j.innerHTML = `<h1>Закладки и заметки</h1><p class="pad">${Z?.write ? `Привязаны к твоему аккаунту.` : `Здесь собраны уроки, отмеченные флажком. Личные заметки доступны после одобрения аккаунта.`}</p>${Ne(e)}`;
+  savedView({main:j, courses:C, tracks:k, trackOf:De, get:W, notes, library, active:L, escape:F, icon:I, mark:je})
 }
 function Je() {
   K(
@@ -1355,7 +1356,7 @@ function Ze(e) {
 <div class="meta">Урок ${i + 1} из ${n.length} · ${t.min} мин</div><h1>${F(t.title)}</h1><p class="lead">${F(t.goal)}</p><div id="extras"></div><p>${F(t.plain)}</p>${t.analogy ? `<div class="block"><b>Пример</b><p>` + F(t.analogy) + `</p></div>` : ``}<h2>Как это работает</h2><p>${F(t.tech)}</p>
 ${t.code ? `<pre>` + F(t.code) + `</pre>` : ``}<h2>Разбор по шагам</h2><ol>${t.steps.map(([e, t]) => `<li><b>` + F(e) + `</b>. ` + F(t) + `</li>`).join(``)}</ol>
 <div class="panel quiz"><h3>Проверь себя</h3>${t.tasks.map((e, t) => `<form class="question" data-index="${t}"><b>${F(e.q)}</b>${e.choices.length ? e.choices.map((e) => `<button class="choice" type="submit">${F(e)}</button>`).join(``) : `<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>`}<div class="result" role="status"></div></form>`).join(``)}</div>
-${Z?.write?`<label for="memo">Моя заметка</label><textarea id="memo" maxlength="4000" placeholder="Что стоит запомнить?">${F(W(e).memo)}</textarea><button class="btn" id="saveMemo">Сохранить заметку</button>`:'<button class="btn" data-do="account">Подключить личные заметки</button>'}
+${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do="account">Подключить личные заметки</button>'}
 ${Be(D[L][Math.floor(i / 4) % D[L].length])}<div class="actions pad"><button id="finish" class="main">${I(13)}${G(e) ? `Пройдено` : `Завершить урок`}</button><a class="btn" href="${a === void 0 ? `#track/` + L : `#read/` + a}">${a === void 0 ? `К программе` : `Следующий урок`}</a><a class="btn" href="#sim/${L}">Тренажёр</a></div>${t.extra ? `` : `<a class="quiet" href="` + P + `lesson/` + e + `">Урок в классической версии</a>`}</article>`;
   let s = (e) =>
     String(e).trim().replace(/\s+/g, ` `).toLowerCase().replaceAll(`ё`, `е`);
@@ -1375,9 +1376,7 @@ ${Be(D[L][Math.floor(i / 4) % D[L].length])}<div class="actions pad"><button id=
       }),
   ),
     !t.extra && fe(t),
-    Z?.write && (A(`#saveMemo`).onclick = async () => {
-      (await Q(e, `memo`, A(`#memo`).value)) && U(`Заметка сохранена`);
-    }),
+    notes?.attach(e,A('.memoEditor')),
     (A(`#finish`).onclick = async () => {
       if (G(e)) return U(`Урок уже пройден`);
       o.size < t.tasks.length
@@ -1392,7 +1391,10 @@ ${Be(D[L][Math.floor(i / 4) % D[L].length])}<div class="actions pad"><button id=
           U(r.error || r.toast || `Урок завершён`));
     }),
     G(e) || Q(e, `visit`, !0));
-  if(!G(e)) trackPosition(e)
+  if(notes && location.hash.endsWith('?memo')) {
+    const memo=A('.memoEditor')
+    requestAnimationFrame(()=>{if(memo.isConnected)memo.scrollIntoView({block:'center'})})
+  } else if(!G(e)) trackPosition(e)
   if(t.extra) j.querySelectorAll('a[href*="classic.html"]').forEach(link=>link.remove())
   for(const pre of j.querySelectorAll('pre'))addCopy(pre)
 
@@ -1423,7 +1425,7 @@ async function Q(e, t, n) {
   return !0;
 }
 function $() {
-  library.close();lessonStop?.();lessonStop=null;V?.();V=null;de();M.close();
+  notes?.detach();library.close();lessonStop?.();lessonStop=null;V?.();V=null;de();M.close();
   let [e, t] = location.hash.slice(1).split(`?`)[0].split(`/`),
     n = Number(t) || 0;
   if (
@@ -1451,7 +1453,7 @@ function $() {
       Ze(n);
     else if (e === `sim`) Ke();
     else if (e === `book`) {
-      let [, , e, t] = location.hash.split(`/`);
+      let [, , e, t] = location.hash.split('?')[0].split(`/`);
       Re(Number(e), Number(t));
     } else
       R === 4
@@ -1545,6 +1547,10 @@ async function Qe() {
     }));
   const initLibrary=()=>{
      library?.close()
+     if(Z?.write && !notes)notes=createNotes({get:W,client:Z,toast:U,onSaved(id,memo){
+       z[id]={...W(id),memo,touched:Date.now()}
+       if(R===3)qe()
+     }})
      library=createLibrary({ic:I,read:Ce,write:we,esc:F,openModal:K,head:q,toast:U,courses:C,trackOf:De,get:W,done:G,client:Z,oldMarks:Z?.uid?{}:p().chapters,syncMark:(key,value)=>{p().chapters[key]=value;i()}})
   }
   if("scrollRestoration" in history)history.scrollRestoration="manual"
