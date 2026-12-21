@@ -1,0 +1,201 @@
+import {books} from './books.js'
+export function createLibrary({ic,read,write,esc,openModal,head,toast,courses,trackOf,get,done,client,oldMarks,syncMark}) {
+const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog'),modal=$('#modal')
+let active=0,stop
+let marks={}
+const bookKey=(i,j)=>i+'-'+j
+const cover=i=>`<span class="cover" aria-hidden="true" style="--ink:${books[i][3]}"><strong>${i===3?'Rust':books[i][0]}</strong><svg viewBox="0 0 120 88" aria-hidden="true">${Array.from({length:17},(_,k)=>`<${i%2?'rect':'ellipse'} x="25" y="10" width="70" height="65" rx="${i%2?7:35}" ry="${i%2?7:23}" cx="60" cy="44" transform="rotate(${k*(4+i)} 60 44) translate(${Math.sin(k/5)*8} 0)"/>`).join('')}</svg><span>${books[i][2]}</span></span>`
+let catalogue=[[["18. Introduction to the Web", 10], ["25. Introduction to Networking", 9]], [["Сокет и адрес", 1], ["Клиент и сервер", 1]], [["Chapter 1 The way of the program", 15], ["Chapter 2 Variables, expressions and statements", 11], ["Chapter 3 Functions", 19], ["Chapter 4 Case study: interface design", 16], ["Chapter 5 Conditionals and recursion", 17], ["Chapter 6 Fruitful functions", 20], ["Chapter 7 Iteration", 13], ["Chapter 8 Strings", 16], ["Chapter 9 Case study: word play", 11], ["Chapter 10 Lists", 19], ["Chapter 11 Dictionaries", 18], ["Chapter 12 Tuples", 15], ["Chapter 13 Case study: data structure selection", 20], ["Chapter 14 Files", 17], ["Chapter 15 Classes and objects", 12], ["Chapter 16 Classes and functions", 11], ["Chapter 17 Classes and methods", 17], ["Chapter 18 Inheritance", 21], ["Chapter 19 The Goodies", 15]], [["Язык программирования Rust", 1], ["Предисловие", 2], ["Введение", 9], ["Начало работы", 21], ["Программируем игру в загадки", 39], ["Общие концепции программирования", 53], ["Понимание Владения", 50], ["Использование структур для структурирования связанных данных", 36], ["Перечисления и сопоставление с образцом", 36], ["Управление растущими проектами с помощью пакетов, крейтов и модулей", 49], ["Общие коллекции", 42], ["Обработка ошибок", 47], ["Обобщённые типы, типажи и время жизни", 76], ["Написание автоматизированных тестов", 59], ["Проект с вводом/выводом (I/O): создание консольного приложения", 71], ["Функциональные возможности языка: итераторы и замыкания", 53], ["Больше о Cargo и Crates.io", 34], ["Умные указатели", 88], ["Многопоточность без страха", 47], ["Возможности объектно-ориентированного программирования в Rust", 44], ["Шаблоны и сопоставление", 39], ["Расширенные возможности", 80], ["Финальный проект: создание многопоточного веб-сервера", 58], ["Дополнительная информация", 37]], [["Introduction", 16], ["Values, Types, and Operators", 19], ["Program Structure", 25], ["Functions", 27], ["Data Structures: Objects and Arrays", 39], ["Higher-Order Functions", 21], ["The Secret Life of Objects", 30], ["Project: A Robot", 17], ["Bugs and Errors", 25], ["Regular Expressions", 35], ["Modules", 23], ["Asynchronous Programming", 36], ["Project: A Programming Language", 20], ["JavaScript and the Browser", 15], ["The Document Object Model", 29], ["Handling Events", 28], ["Project: A Platform Game", 35], ["Drawing on Canvas", 35], ["HTTP and Forms", 37], ["Project: A Pixel Art Editor", 31], ["Node.js", 30], ["Project: Skill-Sharing Website", 27]], [["Введение", 27], ["Основы Git", 66], ["Ветвление в Git", 53], ["Git на сервере", 43], ["Распределённый Git", 63], ["GitHub", 67], ["Инструменты Git", 184], ["Настройка Git", 59], ["Git и другие системы контроля версий", 94], ["Git изнутри", 72], ["Приложение A: Git в других окружениях", 20], ["Приложение B: Встраивание Git в ваши приложения", 22], ["Приложение C: Команды Git", 30], ["Лицензия", 1], ["Участники", 3]]],lastPlace={},readerId=0,reading={},outstanding=new Map()
+function libraryState(){
+ const local=read(markStore())
+ marks={...oldMarks,...local.marks};lastPlace=local.lastPlace||{};reading=local.reading||{}
+ for(let [key,r] of Object.entries(client?.readings||{})){
+  const [i,j]=key.split('-').map(Number)
+  if(!catalogue[i]?.[j])continue
+  if(!reading[key]?.pending||r.time>reading[key].time)reading[key]=r
+  const value=reading[key]
+  marks[key]=value.done
+  if(!lastPlace[i]||value.time>=lastPlace[i].time)lastPlace[i]={...value,j}
+ }
+ for(const [key,r] of Object.entries(reading))if(r.pending&&client?.setReading)uploadReading(key)
+}
+function remember(){write(markStore(),{lastPlace,marks,reading})}
+async function uploadReading(key){
+ let r=reading[key]
+ if(!client?.setReading||!r?.pending||outstanding.has(key))return
+ outstanding.set(key,r)
+ const {at,percent,pin,done}=r
+ try{
+  await client.setReading(key,{at,percent,pin,done})
+  if(reading[key]===r){r.pending=false;remember()}
+ }catch{toast('Место сохранено на устройстве. Синхронизация пока недоступна.')}
+ finally{outstanding.delete(key);if(reading[key]!==r)uploadReading(key)}
+}
+window.addEventListener('online',()=>Object.keys(reading).forEach(uploadReading))
+const credits=[['CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'],['Практикум NULLPOINT',''],['CC BY-NC 3.0','https://creativecommons.org/licenses/by-nc/3.0/'],['MIT · Rust Project Developers','./library/Rust-MIT.txt'],['CC BY-NC 3.0','https://creativecommons.org/licenses/by-nc/3.0/'],['CC BY-NC-SA 3.0','https://creativecommons.org/licenses/by-nc-sa/3.0/']]
+const markStore=()=> 'np.library.3.'+(client?.uid||'guest')
+const nextChapter=i=>lastPlace[i]?.j??0
+const bookLink=(i,j=nextChapter(i))=>`#book/${active}/${i}/${j}`
+const toc=(i,j)=>catalogue[i]?.[j]?.[0]||books[i][5][j]?.[0]||'Читать'
+function historyCard(withLessons=false){
+ const indices=Object.keys(lastPlace).map(Number).filter(i=>catalogue[i]?.[lastPlace[i].j])
+ const latest=indices.sort((a,b)=>lastPlace[b].time-lastPlace[a].time)[0]
+ const lesson=withLessons&&courses.filter(l=>!done(l.id)&&get(l.id).touched).sort((a,b)=>get(b.id).touched-get(a.id).touched)[0]
+ const place=lastPlace[latest]
+ if(lesson&&(!place||place.time<get(lesson.id).touched)){
+ return `<a class="readingNow resumeLesson" href="#read/${lesson.id}"><span class="tile">${ic(trackOf(lesson.id))}</span><div><small>Вернуться к уроку · ${lesson.min} мин</small><h3>${esc(lesson.title)}</h3></div>${ic(12)}</a>`
+ }
+ if(!place)return ''
+ const pct=Math.min(100,Math.max(0,Number(place.percent)||0))
+ return `<a class="readingNow" href="${bookLink(latest)}" style="--ink:${books[latest][3]}">${cover(latest)}<div><small>Продолжить чтение · ${pct}% главы</small><h3>${books[latest][0]}</h3><p>${esc(toc(latest,place.j))}</p><div class="meter"><span style="width:${pct}%"></span></div></div>${ic(12)}</a>`
+}
+const validPart=file=>/^[0-5]-[0-9]{1,2}-part[0-9]+\.json$/.test(file)
+async function fetchSection(file){
+ const res=await fetch('./library/'+file)
+ if(!res.ok)throw Error()
+ return res.json()
+}
+async function chapter(key){
+ const rows=await fetchSection(key+'.json')
+ const sections=rows.filter(r=>r[0]==='part'&&validPart(r[1]))
+ if(!sections.length)return rows
+ const extra=await Promise.all(sections.map(r=>fetchSection(r[1])))
+ return rows.filter(r=>r[0]!=='part').concat(...extra)
+}
+async function prepareBook(i,btn){
+ if(!navigator.serviceWorker?.controller||!window.caches){toast('Обнови страницу при подключённом интернете, чтобы включить загрузку');return}
+ const cache=await caches.open('np-books-v4')
+ const flag='./library/book-'+i+'.ready'
+ btn.disabled=true
+ try{
+  if(await cache.match(flag)){
+   const data=await (await cache.match(flag)).json()
+   await cache.delete(flag)
+   await Promise.all(data.map(url=>cache.delete(url)))
+   btn.textContent='Скачать для чтения';toast('Загруженная копия удалена');return
+  }
+  const all=new Set()
+  let queue=catalogue[i].map((_,n)=>'./library/'+bookKey(i,n)+'.json')
+  const save=async url=>{
+   const res=await fetch(url,{cache:'reload'})
+   if(!res.ok)throw Error()
+   await cache.put(url,res.clone());all.add(url)
+   if(url.endsWith('.json'))for(let [type,file] of await res.json())if(type==='part'&&validPart(file)||type==='img'&&/^[a-z0-9]+\.(jpg|jpeg|png|svg|gif|webp)$/.test(file))queue.push('./library/'+file)
+  }
+  while(queue.length){
+   btn.textContent='Сохранено файлов · '+all.size
+   await Promise.all(queue.splice(0,4).map(save))
+  }
+  await cache.put(flag,new Response(JSON.stringify([...all])))
+  btn.textContent='Удалить загрузку';toast('Книга доступна без интернета на этом устройстве')
+ }catch{toast('Не удалось сохранить книгу. Проверь сеть и свободное место.');btn.textContent='Повторить загрузку'}
+ finally{btn.disabled=false}
+}
+function shelf(){
+main.innerHTML=`<div class="libtop"><h1>Библиотека</h1><input id="shelfquery" type="search" placeholder="Книга, автор или глава" aria-label="Поиск по библиотеке"></div>
+${historyCard()}
+<div class="group libfilters"><button class="pill on" data-lang="all">Все издания</button><button class="pill" data-lang="RU">На русском</button><button class="pill" data-lang="EN">На английском</button><button class="pill" data-lang="started">Начатые</button><button class="pill" data-lang="local">Загруженные</button></div>
+<div class="shelf">${[2,5,3,4,1,0].map(i=>{
+const [title,author,lang,ink]=books[i],n=catalogue[i]?.length||0,done=Object.keys(marks).filter(k=>k.startsWith(i+'-')&&marks[k]).length
+return `<section class="entry" style="--ink:${ink}"><a class="volume" data-i="${i}" href="${bookLink(i)}">${cover(i)}<div><small>${lang} · ${i===0?'Избранные главы':i===1?'Практикум':n+' разд.'}</small><h3>${title}</h3><p>${author}</p><b>${lastPlace[i]?'Продолжить':'Читать'}</b></div></a><div class="row shelfstatus"><small>${done} из ${n}</small><button data-download="${i}">Скачать для чтения</button></div></section>`}).join('')}</div><p id="nomatch" hidden>Здесь пока нет книг. Попробуй другой фильтр.</p>`
+const apply=()=>{let q=$('#shelfquery').value.toLowerCase().trim(),lang=$('[data-lang].on').dataset.lang,hits=0
+for(let a of main.querySelectorAll('.volume')){
+let i=+a.dataset.i,pos=catalogue[i]?.findIndex(x=>x[0].toLowerCase().includes(q))??-1
+const fits=lang==='all'||lang===books[i][2]||lang==='started'&&lastPlace[i]||lang==='local'&&a.parentElement.dataset.local==='1'
+a.parentElement.hidden=a.hidden=!fits||!!q&&!books[i].slice(0,2).join(' ').toLowerCase().includes(q)&&pos<0
+a.href=bookLink(i,q&&pos>=0?pos:nextChapter(i));if(!a.hidden)hits++
+}
+$('#nomatch').hidden=!!hits}
+$('#shelfquery').oninput=apply
+main.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{$('[data-lang].on').classList.remove('on');b.classList.add('on');apply()})
+main.querySelectorAll('[data-download]').forEach(b=>{
+ let i=Number(b.dataset.download)
+ const status=async()=>{
+ if(!window.caches){b.disabled=true;b.textContent="Нужен HTTPS";return}
+ try{let ok=await (await caches.open('np-books-v4')).match('./library/book-'+i+'.ready')
+ if(!b.isConnected)return
+ b.closest('.entry').dataset.local=ok?'1':'0';b.textContent=ok?'Удалить загрузку':'Скачать для чтения';apply()}catch{b.disabled=true}}
+ status();b.onclick=async()=>{await prepareBook(i,b);await status()}
+})
+}
+
+async function book(i,j){
+if(!Number.isInteger(i)||!Number.isInteger(j)||!catalogue[i]?.[j])return shelf()
+const token=readerId,chapters=catalogue[i],[title,author,lang,color,origin,tasks]=books[i],key=bookKey(i,j),pos=reading[key]||(lastPlace[i]?.j===j?lastPlace[i]:null),link=credits[i]
+const task=tasks[i===4?j-1:i===3?j-3:j]
+main.innerHTML=`<section class="folio"><div class="readerbar"><a aria-label="Вернуться к книгам" href="#books/${active}">${ic(8)}<span>Книги</span></a><button id="contents" class="pill">Главы · ${j+1}/${chapters.length}</button><button class="icon" id="locate" aria-label="Найти в тексте">${ic(10)}</button><button class="icon" id="typeset" aria-label="Вид страницы">Аа</button><button id="pin" class="icon" aria-label="Запомнить абзац">${ic(9)}</button><small id="readpct">0%</small><div id="readbar"></div></div><article id="sheet" class="sheet"><p>Открываю главу…</p></article></section>`
+let blocks
+try{blocks=await chapter(key)}catch{if(token===readerId)$('#sheet').innerHTML='Не удалось загрузить главу. <a href="'+origin+'" target="_blank" rel="noreferrer">Источник</a>';return}
+if(token!==readerId)return
+const sheet=$('#sheet'),panel=$('.folio'),pref=read('np.layout')
+const format=()=>{panel.dataset.theme=pref.theme||'dark';panel.style.setProperty('--lineheight',pref.spacing==='wide'?1.97:1.72);panel.classList.toggle('serif',!!pref.serif)}
+format()
+sheet.innerHTML=`<div class="byline">${title} · ${chapters[j][1]} мин</div><h1>${esc(toc(i,j))}</h1><div id="prose"></div>
+${task?`<section class="exercise"><h3>Практика</h3><p>${esc(task[2])}</p><details><summary>${esc(task[3])}</summary><p>${esc(task[4])}</p></details></section>`:''}
+<div class="actions"><button class="main" id="checkpage">${marks[key]?'Прочитано ✓':'Отметить прочитанным'}</button>${j?`<a class="btn" href="${bookLink(i,j-1)}">Назад</a>`:''}<a class="btn" href="${j+1<chapters.length?bookLink(i,j+1):'#track/'+active}">${j+1<chapters.length?'Дальше':'К урокам'}</a></div>
+<footer>${author} · <a target="_blank" rel="noreferrer" href="${origin}">${i===1?'Дополнительное чтение':'Оригинал'}</a> · ${link[1]?`<a target="_blank" rel="noreferrer" href="${link[1]}">${link[0]}</a>`:link[0]}<br>${i===1?'Самостоятельный материал академии.':'Адаптация вёрстки для чтения. Часть иллюстраций и ссылок опущена. Текст распространяется по указанной лицензии.'}</footer>`
+const prose=$('#prose')
+for(let [type,text,alt,w,h] of blocks.slice(1)){
+let el=document.createElement(['pre','h2','h3','h4','img','blockquote','figcaption'].includes(type)?type:'p')
+if(type==='img'){el.alt=alt||'Иллюстрация';if(/^data:image\/(png|jpeg|svg\+xml);base64,/.test(text))el.src=text;else if(!/^[a-z0-9]+\.(jpg|jpeg|png|svg|gif|webp)$/.test(text))continue;else el.src='./library/'+text;el.loading='lazy';if(w&&h)el.style.aspectRatio=w+' / '+h}
+else el.textContent=(type==='li'?'• ':'')+text
+prose.append(el)
+}
+const nodes=Array.from(prose.children)
+const jump=k=>{dialog.close();nodes[k]?.scrollIntoView({block:'start'})}
+const position=()=>{
+ let a=0,b=nodes.length
+ while(a<b){const mid=(a+b)>>1;if(nodes[mid].getBoundingClientRect().bottom<=88)a=mid+1;else b=mid}
+ return Math.max(0,Math.min(nodes.length-1,a))
+}
+let pin=pos?.pin??read(markStore()+'.pin.'+key).k??-1
+let delay,sendLater
+const percent=()=>Math.min(100,Math.round(100*window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))||0
+const update=()=>{let n=percent();$('#readbar').style.width=n+'%';$('#readpct').textContent=n+'%'}
+const savePlace=(flush=false)=>{
+ const at=position(),r=reading[key],done=!!marks[key],n=percent()
+ if(!r||r.at!==at||r.percent!==n||r.done!==done||r.pin!==pin||lastPlace[i]?.j!==j){
+   const time=Date.now()
+   reading[key]={at,percent:n,pin,done,time,pending:!!client?.setReading}
+   lastPlace[i]={j,at,time,percent:n}
+   remember()
+   if(!sendLater)sendLater=setTimeout(()=>{sendLater=null;uploadReading(key)},12000)
+ }
+ if(flush){clearTimeout(sendLater);sendLater=null;uploadReading(key)}
+}
+const scroll=()=>{update();clearTimeout(delay);delay=setTimeout(()=>savePlace(),350)}
+const flush=()=>{clearTimeout(delay);savePlace(true)}
+const visible=()=>{if(document.hidden)flush()}
+window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',visible)
+stop=()=>{flush();window.removeEventListener('scroll',scroll);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',visible)}
+$('#contents').onclick=()=>{
+const headings=nodes.map((node,k)=>({node,k})).filter(x=>x.node.matches('h2,h3'))
+const outline=headings.length?'<details class="inside" open><summary>В этой главе</summary>'+headings.map(({node,k})=>'<button class="toc sub'+node.tagName+'" data-jump="'+k+'">'+esc(node.textContent)+'</button>').join('')+'</details><h3>Все главы</h3>':''
+openModal(head(title)+outline+chapters.map(([t],k)=>`<a class="toc" href="${bookLink(i,k)}"><small>${marks[bookKey(i,k)]?'✓':k+1}</small>${esc(t)}</a>`).join(''))
+modal.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(+b.dataset.jump));modal.querySelectorAll('a')[j].onclick=()=>window.scrollTo(0,0)}
+$('#locate').onclick=()=>{openModal(head('Поиск по главе')+'<input type="search" id="term" placeholder="Введите слово"><div id="found"></div>')
+$('#term').oninput=e=>{const s=e.target.value.trim().toLowerCase(),out=$('#found');out.textContent=''
+if(!s)return
+nodes.forEach((el,k)=>{let str=el.textContent,at=str.toLowerCase().indexOf(s);if(at<0||out.childElementCount>=60)return
+let b=document.createElement('button');b.className='choice';b.textContent=str.slice(Math.max(0,at-35),at+100);b.onclick=()=>{jump(k);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2300)};out.append(b)})
+if(!out.children.length)out.textContent='Нет совпадений'};$('#term').focus()}
+$('#typeset').onclick=()=>{openModal(head('Вид страницы')+'<div class="group"><button class="btn" data-do="less">А−</button><button class="btn" data-do="more">А+</button><button class="btn" id="family">Шрифт</button><button class="btn" id="lines">Интервал</button></div><div class="group"><button class="pill" data-theme="dark">Ночь</button><button class="pill" data-theme="paper">Бумага</button><button class="pill" data-theme="day">День</button></div>')
+modal.querySelectorAll('button:not([data-do=close])').forEach(b=>b.onclick=()=>{let k=position();if(b.dataset.theme)pref.theme=b.dataset.theme;if(b.id==='family')pref.serif=!pref.serif;if(b.id==='lines')pref.spacing=pref.spacing==='wide'?'regular':'wide';write('np.layout',pref);format();requestAnimationFrame(()=>nodes[k]?.scrollIntoView())})}
+$('#pin').setAttribute('aria-pressed',String(pin>=0));$('#pin').onclick=()=>{let k=position(),was={k:pin}
+openModal(head('Закладка главы')+`<p>${esc(nodes[k]?.textContent.slice(0,140))}</p><button class="main" id="pinnew">Запомнить этот абзац</button>${Number.isInteger(was.k)&&was.k>=0?'<button class="choice" id="goto">К сохранённому абзацу</button>':''}`);$('#pinnew').onclick=()=>{pin=k;$('#pin').setAttribute('aria-pressed','true');savePlace(true);dialog.close();toast('Закладка сохранена')};if($('#goto'))$('#goto').onclick=()=>jump(was.k)}
+$('#checkpage').onclick=e=>{marks[key]=!marks[key];if(!client?.uid)syncMark(key,marks[key]);e.target.textContent=marks[key]?'Прочитано ✓':'Отметить прочитанным';savePlace(true)}
+document.title=title+' · '+toc(i,j)
+if(pos?.at>0)jump(Math.min(pos.at,nodes.length-1))
+update();savePlace()
+}
+
+function close(){readerId++;stop?.();stop=null}
+function search(needle){
+ if(!needle)return ''
+ return catalogue.flatMap((chapters,i)=>chapters.map(([name],j)=>({name,i,j})))
+ .filter(({name,i})=>(name+' '+books[i][0]).toLowerCase().includes(needle)).slice(0,4)
+ .map(({name,i,j})=>`<a href="${bookLink(i,j)}">${esc(name)}<small class="hint">${esc(books[i][0])}</small></a>`).join('')
+}
+libraryState()
+return {close,search,historyCard,shelf,book,bookLink,toc,nextChapter,readingStep:(i,j)=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${esc(toc(i,j??nextChapter(i)))}</p></div>${ic(8)}</a>`,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
+}

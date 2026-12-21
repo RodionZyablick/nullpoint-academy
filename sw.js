@@ -1,4 +1,4 @@
-const revision='5006989fe2291b', files=["THIRD_PARTY_NOTICES.txt","assets/Desktop-CSfCjrsK.js","assets/Desktop-Cn3eIC1u.css","assets/Project-CdPJUk4F.js","assets/academy-DERYutsq.css","assets/academy-DGXWRfd4.js","assets/classic-BQ3ncY-m.css","assets/classic-BpXH9YnL.js","assets/cloud-CXOhESP3.js","assets/curriculum-Ck0OGzuJ.js","assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2","assets/jetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff","assets/jetbrains-mono-latin-400-normal-6-qcROiO.woff","assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2","assets/labs-DLzcWs1b.js","assets/manrope-cyrillic-ext-wght-normal-CjXd_BBD.woff2","assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2","assets/manrope-greek-wght-normal-DYTlBpHj.woff2","assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2","assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2","assets/preload-helper-CvOTXBP5.js","assets/preload-helper-DWofwVny.css","assets/react-DQoMacgq.js","assets/review-p-cIFAlC.js","assets/rolldown-runtime-Dl_DZoUm.js","assets/send-BnVWQPue.js","assets/settings-tCrVJeDD.js","assets/sql-wasm-browser-Bu87Kycj.wasm","assets/sql.worker-K5MdrMK_.js","classic.html","icon192.png","icon512.png","index.html","manifest.webmanifest","mark.svg"];
+const revision='6b9e026b3612d0', files=["THIRD_PARTY_NOTICES.txt", "assets/Desktop-CSfCjrsK.js", "assets/Desktop-Cn3eIC1u.css", "assets/Project-CdPJUk4F.js", "assets/academy-DERYutsq.css", "assets/academy-next.js", "assets/classic-BQ3ncY-m.css", "assets/classic-BpXH9YnL.js", "assets/curriculum-Ck0OGzuJ.js", "assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2", "assets/jetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff", "assets/jetbrains-mono-latin-400-normal-6-qcROiO.woff", "assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2", "assets/labs-DLzcWs1b.js", "assets/manrope-cyrillic-ext-wght-normal-CjXd_BBD.woff2", "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2", "assets/manrope-greek-wght-normal-DYTlBpHj.woff2", "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2", "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2", "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2", "assets/preload-helper-CvOTXBP5.js", "assets/preload-helper-DWofwVny.css", "assets/react-DQoMacgq.js", "assets/review-p-cIFAlC.js", "assets/rolldown-runtime-Dl_DZoUm.js", "assets/send-BnVWQPue.js", "assets/sql-wasm-browser-Bu87Kycj.wasm", "assets/sql.worker-K5MdrMK_.js", "books.js", "classic.html", "cloud.js", "finish.css", "icon192.png", "icon512.png", "index.html", "manifest.webmanifest", "mark.svg", "practice.js", "reader.css", "reader.js", "settings.js"];
 const base = new URL(self.registration.scope)
 const prefix = 'nullpoint:' + base.pathname + ':'
 const version = prefix + revision
@@ -26,6 +26,7 @@ self.addEventListener('activate', (e) =>
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return
+  if(url.pathname.startsWith('/__/'))return
   if (url.pathname.startsWith('/api/')) {
     e.respondWith(
       fetch(e.request).catch(
@@ -35,6 +36,10 @@ self.addEventListener('fetch', (e) => {
     return
   }
   if (e.request.method !== 'GET') return
+  if(url.pathname.startsWith(new URL('library/',base).pathname)&&!url.pathname.endsWith('/index.json')){
+    e.respondWith(caches.open('np-books-v4').then(async store=>(await store.match(e.request))||fetch(e.request)))
+    return
+  }
   const key = url.pathname === base.pathname ? index : e.request
   e.respondWith(
     caches.open(version).then(async (cache) =>
