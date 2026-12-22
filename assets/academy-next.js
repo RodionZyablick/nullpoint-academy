@@ -282,154 +282,6 @@ var me = [
     `Сервис может писать события в стандартные потоки вывода и ошибок. Docker собирает их через драйвер журналирования.`,
     `Резервная копия нужна для восстановления. Проверяй её, разворачивая данные в отдельной тестовой базе.`,
   ],
-  E = [
-    [
-      `Computer Security`,
-      `UC Berkeley · CS 161`,
-      `EN`,
-      `#6ef3c7`,
-      `https://textbook.cs161.org/`,
-      [
-        [
-          `Как устроен веб`,
-          `web/intro.html`,
-          `Нарисуй стрелки от браузера к серверу и обратно. Подпиши, кто формирует запрос и где должны проверяться права.`,
-          `Можно ли доверять роли, присланной браузером?`,
-          `Нет. Роль необходимо получить из доверенного источника на сервере.`,
-        ],
-        [
-          `Сетевые уровни`,
-          `network/intro.html`,
-          `Раздели путь сообщения на прикладной, транспортный и сетевой уровни. Отметь, где используются порты.`,
-          `Какому уровню принадлежит TCP?`,
-          `Транспортному. TCP предоставляет приложению упорядоченный поток байтов.`,
-        ],
-      ],
-    ],
-    [
-      `Beej’s Guide to Network Programming`,
-      `Brian Hall`,
-      `EN`,
-      `#84cfff`,
-      `https://beej.us/guide/bgnet/html/`,
-      [
-        [
-          `Что такое сокет?`,
-          `#what-is-a-socket`,
-          `Представь два приложения на одном ПК. Запиши локальный адрес, придумай для каждого собственный порт.`,
-          `Почему одного IP мало?`,
-          `Один адрес может обслуживать несколько приложений. В пределах протокола порт помогает различать их.`,
-        ],
-        [
-          `Клиент и сервер`,
-          `#client-server-background`,
-          `Найди отличия ожидания соединений и открытия нового соединения. Сделай схему из трёх шагов.`,
-          `Кто вызывает accept?`,
-          `Сторона, у которой есть слушающий сокет. Обычно это сервер.`,
-        ],
-      ],
-    ],
-    [
-      `Think Python`,
-      `Allen B. Downey · 2e`,
-      `EN`,
-      `#ffd172`,
-      `https://greenteapress.com/thinkpython2/html/`,
-      [
-        [
-          `Первая программа`,
-          `thinkpython2002.html`,
-          `В CMD введи py. Когда увидишь >>>, введи print(15 + 25). Повтори с print("15" + "25").`,
-          `Почему получились 40 и 1525?`,
-          `В первом случае складываются числа, во втором соединяются строки. Кавычки меняют тип значения.`,
-        ],
-        [
-          `Переменные и выражения`,
-          `thinkpython2003.html`,
-          `В Python выполни x = 3, затем y = x, потом x = 7. Выведи print(y).`,
-          `Что осталось в y?`,
-          `3. Новая привязка имени x не меняет прежнее значение y.`,
-        ],
-      ],
-    ],
-    [
-      `Язык программирования Rust`,
-      `Стив Клабник и Кэрол Николс`,
-      `RU`,
-      `#ff9873`,
-      `https://doc.rust-lang.ru/book/`,
-      [
-        [
-          `Привет, Мир!`,
-          `ch01-02-hello-world.html`,
-          `Найди в программе точку входа, вызов макроса и литерал строки. Сравни с Python.`,
-          `Как называется точка входа в примере?`,
-          `main. Компилятор превращает исходный код в исполняемый файл.`,
-        ],
-        [
-          `Hello, Cargo!`,
-          `ch01-03-hello-cargo.html`,
-          `Нарисуй папку нового проекта и подпиши назначение Cargo.toml и src/main.rs.`,
-          `Как проверить код без создания исполняемого файла?`,
-          `cargo check проверяет код, пропуская финальное создание исполняемого файла.`,
-        ],
-      ],
-    ],
-    [
-      `Eloquent JavaScript`,
-      `Marijn Haverbeke · 4e`,
-      `EN`,
-      `#d1abff`,
-      `https://eloquentjavascript.net/`,
-      [
-        [
-          `Типы и операторы`,
-          `01_values.html`,
-          `Предскажи результат выражений 2 + 3, "2" + 3 и "2" === 2. Проверь их в консоли браузера.`,
-          `Чему равно последнее выражение?`,
-          `false. Строгое сравнение не приводит строку к числу.`,
-        ],
-        [
-          `Структура программы`,
-          `02_program_structure.html`,
-          `Напиши на бумаге цикл, который начинает с 1 и удваивает число, пока оно меньше 10.`,
-          `Какое число останется после выхода?`,
-          `16. После 1, 2, 4 и 8 следующее значение уже не проходит проверку.`,
-        ],
-      ],
-    ],
-    [
-      `Pro Git`,
-      `Скотт Чакон и Бен Штрауб`,
-      `RU`,
-      `#ff889f`,
-      `https://git-scm.com/book/ru/v2/`,
-      [
-        [
-          `Контроль версий`,
-          `Введение-О-системе-контроля-версий`,
-          `Сравни папки «проект_1» и «проект_2» с двумя коммитами. Запиши, что можно выяснить по истории.`,
-          `Чем полезно сообщение коммита?`,
-          `Оно объясняет намерение автора. Из списка изменённых строк причина не всегда понятна.`,
-        ],
-        [
-          `Что такое Git?`,
-          `Введение-Что-такое-Git%3F`,
-          `Нарисуй рабочую папку, индекс и историю. Обозначь путь одной правки через add и commit.`,
-          `Попадёт ли в обычный git commit правка после последнего git add?`,
-          `Нет, без повторного добавления в коммит попадёт подготовленная версия файла.`,
-        ],
-      ],
-    ],
-  ],
-  D = [
-    [0, 4],
-    [1, 0],
-    [2, 4, 3],
-    [3, 5],
-    [4, 2],
-    [5, 3],
-  ],
   ge = [
     [
       `Сессия активна, но запись принадлежит другому человеку. Что должен сделать сервер?`,
@@ -1039,7 +891,7 @@ function Pe() {
     (A(`#access`).innerHTML = I(18) + (Z?.uid ? `Профиль` : Z?.login ? `Войти` : `Профиль`)));
 }
 let library,lessonStop;
-const X=(i,j)=>library.bookLink(i,j),Re=(i,j)=>library.book(i,j),Le=()=>library.shelf();
+const Re=(i,j)=>library.book(i,j),Le=()=>library.shelf();
 function ze() {
   let [e, t, n, r] = ge[L];
   (K(
@@ -1056,7 +908,7 @@ function ze() {
         }),
     ));
 }
-const Be=(i,j)=>library.readingStep(i,j);
+
 function Ve(e, t, n) {
   if (B) return Ne(e);
   let privateLessons=t.filter(x=>x.extra);
@@ -1099,9 +951,9 @@ function Ve(e, t, n) {
     .map((e, r) => {
       let a = t.slice(i[r - 1] || 0, i[r]),
         o = a.includes(n),
-        s = D[L][r % D[L].length];
+        s = a.find(item=>!G(item.id)) || a[0];
       return a.length
-        ? `<details class="module" ${o ? `open` : ``}><summary><span class="step">${String(r + 1).padStart(2, `0`)}</span><b>${e}</b><small>${a.filter((e) => G(e.id)).length}/${a.length}</small></summary>${Ne(a)}${r < 2 * D[L].length ? Be(s, Math.floor(r / D[L].length)) : ``}</details>`
+        ? `<details class="module" ${o ? `open` : ``}><summary><span class="step">${String(r + 1).padStart(2, `0`)}</span><b>${e}</b><small>${a.filter((e) => G(e.id)).length}/${a.length}</small></summary>${Ne(a)}${library.topicCard(s.id)}</details>`
         : ``;
     })
     .join(``);
@@ -1146,10 +998,11 @@ function He() {
         (B === 2 && G(e.id)) ||
         (B === 3 && e.extra),
     );
+  const readingId = d.extra ? c.find(item=>!item.extra).id : d.id;
   ((j.innerHTML = `<div class="campus"><div class="rail"><h3>Направления</h3>${Ae()}<a class="bookshelf" href="#books/${L}">${I(8)}Книжная полка</a></div><div class="desk">${library.historyCard(true)}<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${I(L)} ${o.length} уроков · ${Math.round((c.reduce((e, t) => e + t.min, 0) / 60) * 10) / 10} ч</div><h1>${r}</h1><p>${a}</p><div class="actions"><a class="main" href="#read/${d.id}">${I(12)}${l === o.length ? `Повторить` : l || u ? `Продолжить` : `Начать курс`}</a><a class="btn" href="#sim/${L}">${I(7)}Тренажёр</a></div></div></section>
-<div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a><a href="${X(D[L][0])}">${I(8)}<span><b>Читать по теме</b><small>${E[D[L][0]][0]}</small></span></a></div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
+<div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a>${library.topicCard(readingId,true)}</div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor((100 * l) / o.length)}%</b></div><div class="progress"><div style="width:${(100 * l) / o.length}%"></div></div><small>Пройдено ${l} из ${o.length} уроков</small></div>
-<div class="panel readnow"><h3>Книга курса</h3>${Be(D[L][0])}<a class="btn" href="#books/${L}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${L}">${I(7)}Практические задания</a><a href="#docs/${L}">${I(8)}TL;DR · Термины</a><a href="#docs/${L}?sources">${I(16)}Документация</a><a href="${P}lab/${s}">${I(3)}${xe[s]}</a></div>
+<div class="panel readnow"><h3>К текущему уроку</h3>${library.topicCard(readingId)}<a class="btn" href="#books/${L}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${L}">${I(7)}Практические задания</a><a href="#docs/${L}">${I(8)}TL;DR · Термины</a><a href="#docs/${L}?sources">${I(16)}Документация</a><a href="${P}lab/${s}">${I(3)}${xe[s]}</a></div>
 <div class="panel"><h3>Личный кабинет</h3><p class="hint">${Z?.write ? `Записи привязаны к аккаунту.` : v() + ` XP · Уровень ` + n() + ` · ` + (t.data.polar?.choices.length || 0) + `/5 смен`}</p><button class="main" data-do="account">Мой профиль</button><a class="quiet" href="${P}home">Классическая версия</a></div>
 </aside></div></div></div>`),
     addPlanner(c), (V = ye(A(`.hero canvas`), L, i)),
@@ -1355,9 +1208,9 @@ function Ze(e) {
   j.innerHTML = `<article class="reader"><div class="row bar2"><a href="#track/${L}">${I(L)}${k[L][0]}</a><button class="icon" data-do="less" aria-label="Мельче">A−</button><button class="icon" data-do="more" aria-label="Крупнее">A+</button>${je(e)}</div>
 <div class="meta">Урок ${i + 1} из ${n.length} · ${t.min} мин</div><h1>${F(t.title)}</h1><p class="lead">${F(t.goal)}</p><div id="extras"></div><p>${F(t.plain)}</p>${t.analogy ? `<div class="block"><b>Пример</b><p>` + F(t.analogy) + `</p></div>` : ``}<h2>Как это работает</h2><p>${F(t.tech)}</p>
 ${t.code ? `<pre>` + F(t.code) + `</pre>` : ``}<h2>Разбор по шагам</h2><ol>${t.steps.map(([e, t]) => `<li><b>` + F(e) + `</b>. ` + F(t) + `</li>`).join(``)}</ol>
-<div class="panel quiz"><h3>Проверь себя</h3>${t.tasks.map((e, t) => `<form class="question" data-index="${t}"><b>${F(e.q)}</b>${e.choices.length ? e.choices.map((e) => `<button class="choice" type="submit">${F(e)}</button>`).join(``) : `<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>`}<div class="result" role="status"></div></form>`).join(``)}</div>
+${library.topicCard(e)}<div class="panel quiz"><h3>Проверь себя</h3>${t.tasks.map((e, t) => `<form class="question" data-index="${t}"><b>${F(e.q)}</b>${e.choices.length ? e.choices.map((e) => `<button class="choice" type="submit">${F(e)}</button>`).join(``) : `<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>`}<div class="result" role="status"></div></form>`).join(``)}</div>
 ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do="account">Подключить личные заметки</button>'}
-${Be(D[L][Math.floor(i / 4) % D[L].length])}<div class="actions pad"><button id="finish" class="main">${I(13)}${G(e) ? `Пройдено` : `Завершить урок`}</button><a class="btn" href="${a === void 0 ? `#track/` + L : `#read/` + a}">${a === void 0 ? `К программе` : `Следующий урок`}</a><a class="btn" href="#sim/${L}">Тренажёр</a></div>${t.extra ? `` : `<a class="quiet" href="` + P + `lesson/` + e + `">Урок в классической версии</a>`}</article>`;
+<div class="actions pad"><button id="finish" class="main">${I(13)}${G(e) ? `Пройдено` : `Завершить урок`}</button><a class="btn" href="${a === void 0 ? `#track/` + L : `#read/` + a}">${a === void 0 ? `К программе` : `Следующий урок`}</a><a class="btn" href="#sim/${L}">Тренажёр</a></div>${t.extra ? `` : `<a class="quiet" href="` + P + `lesson/` + e + `">Урок в классической версии</a>`}</article>`;
   let s = (e) =>
     String(e).trim().replace(/\s+/g, ` `).toLowerCase().replaceAll(`ё`, `е`);
   (document.querySelectorAll(`form`).forEach(
@@ -1484,6 +1337,7 @@ function $() {
           R === 3 && qe()),
         (t.disabled = !1));
     }
+    if (t.dataset.topic !== undefined) library.showTopic(Number(t.dataset.topic));
     (t.dataset.do === `quick` && startPractice({lessons:Oe(),open:K,head:q,escape:F,color:k[L][2],course:k[L][0]}),
       t.id === `find` && Je(),
       (t.id === `access` || t.dataset.do === `account`) && Xe(),
@@ -1551,7 +1405,7 @@ async function Qe() {
        z[id]={...W(id),memo,touched:Date.now()}
        if(R===3)qe()
      }})
-     library=createLibrary({ic:I,read:Ce,write:we,esc:F,openModal:K,head:q,toast:U,courses:C,trackOf:De,get:W,done:G,client:Z,oldMarks:Z?.uid?{}:p().chapters,syncMark:(key,value)=>{p().chapters[key]=value;i()}})
+     library=createLibrary({docs:me, summaries:he, ic:I,read:Ce,write:we,esc:F,openModal:K,head:q,toast:U,courses:C,trackOf:De,get:W,done:G,client:Z,oldMarks:Z?.uid?{}:p().chapters,syncMark:(key,value)=>{p().chapters[key]=value;i()}})
   }
   if("scrollRestoration" in history)history.scrollRestoration="manual"
   cloudState='loading'

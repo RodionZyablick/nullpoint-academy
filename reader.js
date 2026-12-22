@@ -1,5 +1,6 @@
+import {topicFor} from './topics.js'
 import {books} from './books.js'
-export function createLibrary({ic,read,write,esc,openModal,head,toast,courses,trackOf,get,done,client,oldMarks,syncMark}) {
+export function createLibrary({docs,summaries,ic,read,write,esc,openModal,head,toast,courses,trackOf,get,done,client,oldMarks,syncMark}) {
 const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog'),modal=$('#modal')
 let active=0,stop
 let marks={}
@@ -119,6 +120,77 @@ main.querySelectorAll('[data-download]').forEach(b=>{
 })
 }
 
+function renderBlocks(prose,blocks){
+for(let [type,text,alt,w,h] of blocks){
+let el=document.createElement(['pre','h2','h3','h4','img','blockquote','figcaption'].includes(type)?type:'p')
+if(type==='img'){el.alt=alt||'Иллюстрация';if(/^data:image\/(png|jpeg|svg\+xml);base64,/.test(text))el.src=text;else if(!/^[a-z0-9]+\.(jpg|jpeg|png|svg|gif|webp)$/.test(text))continue;else el.src='./library/'+text;el.loading='lazy';if(w&&h)el.style.aspectRatio=w+' / '+h}
+else el.textContent=(type==='li'?'• ':'')+text
+prose.append(el)
+}
+}
+function topicCard(id,compact=false){
+ const item=topicFor(id,courses,docs,books)
+ if(!item)return ''
+ const label=item.kind==='book'?'Из книги':item.kind==='doc'?'Справка':'По теме'
+ const body=compact
+  ? ic(8)+'<span><b>'+label+'</b><small>'+esc(item.title)+'</small></span>'
+  : ic(item.kind==='book'?8:17)+'<span><small>'+esc(item.source)+'</small><strong>'+esc(item.title)+'</strong></span><span aria-hidden="true">›</span>'
+ return `<button class="${compact?'topicShort':'topicLink'}" type="button" data-topic="${id}" aria-haspopup="dialog">${body}</button>`
+}
+async function showTopic(id){
+ const item=topicFor(id,courses,docs,books)
+ if(!item)return
+ const back=main.querySelector('.reader')?'К уроку':'К программе'
+ openModal(`<div class="topicPanel">${head(esc(item.source))}<h3>${esc(item.title)}</h3><div class="topicText"></div><div class="topicFoot"><button class="btn" data-do="close">${back}</button></div></div>`)
+ dialog.scrollTop=0
+ const body=modal.querySelector('.topicText'),foot=modal.querySelector('.topicFoot')
+ const link=(label,href,external=false)=>{
+   const a=document.createElement('a')
+   a.href=href
+   a.textContent=label
+   if(external){a.target='_blank';a.rel='noopener noreferrer'}
+   foot.append(a)
+ }
+ if(item.kind==='lesson'){
+   const lesson=item.lesson
+   renderBlocks(body,[['p',lesson.plain],['p',lesson.tech]])
+   link('Весь урок →','#read/'+lesson.id)
+   return
+ }
+ if(item.kind==='doc'){
+   renderBlocks(body,[['p',summaries[item.index]],['h3','Задание'],['p',item.task]])
+   link('Открыть источник ↗',item.url,true)
+   return
+ }
+ const {key,heading,i,j}=item
+ const [title,author,lang,,origin]=books[i]
+ const [license,notice]=credits[i]
+ body.setAttribute('role','status')
+ body.textContent='Открываю раздел…'
+ try{
+   const rows=await chapter(key)
+   if(!body.isConnected||!dialog.open)return
+   const isTitle=row=>row[0]==='h2'||row[0]==='h3'
+   const start=rows.findIndex(row=>isTitle(row)&&row[1]===heading)
+   if(start<0)throw Error()
+   const end=rows.findIndex((row,n)=>n>start&&isTitle(row))
+   body.removeAttribute('role')
+   body.lang=lang.toLowerCase()
+   body.replaceChildren()
+   renderBlocks(body,[['h3',heading],...rows.slice(start+1,end<0?undefined:end)])
+   const credit=document.createElement('footer')
+   credit.innerHTML=`${esc(author)} · <a href="${esc(origin)}" target="_blank" rel="noreferrer">${esc(title)}</a> · ${notice?`<a href="${esc(notice)}" target="_blank" rel="noreferrer">${esc(license)}</a>`:esc(license)}`
+   body.append(credit)
+   link('Вся глава →',bookLink(i,j)+'?lesson='+id)
+ }catch{
+   if(!body.isConnected)return
+   body.textContent='Раздел не загрузился. Проверь соединение или скачай книгу в библиотеке для чтения без сети.'
+   const retry=document.createElement('button')
+   retry.textContent='Попробовать ещё раз'
+   retry.onclick=()=>showTopic(id)
+   foot.append(retry)
+ }
+}
 async function book(i,j){
 if(!Number.isInteger(i)||!Number.isInteger(j)||!catalogue[i]?.[j])return shelf()
 const token=readerId,chapters=catalogue[i],[title,author,lang,color,origin,tasks]=books[i],key=bookKey(i,j),pos=reading[key]||(lastPlace[i]?.j===j?lastPlace[i]:null),link=credits[i]
@@ -135,12 +207,7 @@ ${task?`<section class="exercise"><h3>Практика</h3><p>${esc(task[2])}</p
 <div class="actions"><button class="main" id="checkpage">${marks[key]?'Прочитано ✓':'Отметить прочитанным'}</button>${j?`<a class="btn" href="${bookLink(i,j-1)}">Назад</a>`:''}<a class="btn" href="${j+1<chapters.length?bookLink(i,j+1):'#track/'+active}">${j+1<chapters.length?'Дальше':'К урокам'}</a></div>
 <footer>${author} · <a target="_blank" rel="noreferrer" href="${origin}">${i===1?'Дополнительное чтение':'Оригинал'}</a> · ${link[1]?`<a target="_blank" rel="noreferrer" href="${link[1]}">${link[0]}</a>`:link[0]}<br>${i===1?'Самостоятельный материал академии.':'Адаптация вёрстки для чтения. Часть иллюстраций и ссылок опущена. Текст распространяется по указанной лицензии.'}</footer>`
 const prose=$('#prose')
-for(let [type,text,alt,w,h] of blocks.slice(1)){
-let el=document.createElement(['pre','h2','h3','h4','img','blockquote','figcaption'].includes(type)?type:'p')
-if(type==='img'){el.alt=alt||'Иллюстрация';if(/^data:image\/(png|jpeg|svg\+xml);base64,/.test(text))el.src=text;else if(!/^[a-z0-9]+\.(jpg|jpeg|png|svg|gif|webp)$/.test(text))continue;else el.src='./library/'+text;el.loading='lazy';if(w&&h)el.style.aspectRatio=w+' / '+h}
-else el.textContent=(type==='li'?'• ':'')+text
-prose.append(el)
-}
+renderBlocks(prose,blocks.slice(1))
 const nodes=Array.from(prose.children)
 const jump=k=>{dialog.close();nodes[k]?.scrollIntoView({block:'start'})}
 const position=()=>{
@@ -188,7 +255,9 @@ openModal(head('Закладка главы')+`<p>${esc(nodes[k]?.textContent.sl
 }}
 $('#checkpage').onclick=e=>{marks[key]=!marks[key];if(!client?.uid)syncMark(key,marks[key]);e.target.textContent=marks[key]?'Прочитано ✓':'Отметить прочитанным';savePlace(true)}
 document.title=title+' · '+toc(i,j)
-const destination=location.hash.endsWith('?pin')&&pin>=0?pin:pos?.at
+const from=topicFor(Number(location.hash.split('?lesson=')[1]),courses,docs,books)
+const section=from?.key===key ? nodes.findIndex(el=>el.matches('h2,h3')&&el.textContent===from.heading) : -1
+const destination=section>=0?section:location.hash.endsWith('?pin')&&pin>=0?pin:pos?.at
 if(destination>0)jump(Math.min(destination,nodes.length-1))
 if(location.hash.endsWith('?pin')&&nodes[pin]){
  const target=nodes[pin]
@@ -213,5 +282,5 @@ function pins(){
  })
 }
 libraryState()
-return {close,pins,search,historyCard,shelf,book,bookLink,toc,nextChapter,readingStep:(i,j)=>`<a class="readingStep" href="${bookLink(i,j)}">${cover(i)}<div><small>Чтение · ${books[i][2]}</small><h3>${books[i][0]}</h3><p>${esc(toc(i,j??nextChapter(i)))}</p></div>${ic(8)}</a>`,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
+return {close,pins,search,historyCard,shelf,book,bookLink,toc,nextChapter,topicCard,showTopic,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
 }

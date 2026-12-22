@@ -133,3 +133,29 @@ body[data-route="book"]{padding-bottom:0}
  .noteGrid{gap:11px;margin-top:14px}.shelfIntro{font-size:14px;margin-bottom:16px}
  .noteGrid article a{min-height:153px;padding:17px}
 }
+
+/* In-lesson reading */
+.topicLink{width:100%;display:flex;gap:15px;align-items:center;padding:15px 18px;color:inherit;line-height:1.4;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+.topicLink:hover{background:var(--t)}
+.topicLink svg,.topicLink small,.topicLink span:last-child{color:var(--a)}
+.topicLink small{display:block;font-size:13px;margin-bottom:4px}
+.topicLink strong{font-size:16px;font-weight:730}
+.topicLink span:last-child{margin-left:auto;font-size:24px}
+.reader>.topicLink{margin:22px 0;border:1px solid var(--edge);border-radius:14px;background:var(--t)}
+.readnow .topicLink{padding:12px 0;margin:10px 0;border:0}
+.readnow .topicLink svg{display:none}
+dialog:has(.topicPanel){width:min(94%,735px);padding:0;overscroll-behavior:contain}
+body:has(dialog[open] .topicPanel){overflow:hidden}
+.topicPanel{--inset:clamp(17px,4vw,34px);padding:0 var(--inset) 18px;overflow-wrap:anywhere}
+.topicPanel>.row{position:sticky;top:0;z-index:1;background:#10161f;border-bottom:1px solid var(--line);min-height:60px;gap:10px}
+.topicPanel>.row h2{font-size:15px;line-height:1.4;color:var(--a);margin:10px 0}
+.topicPanel>.row .icon{flex:none;margin-left:auto}
+.topicPanel>h3{font-size:clamp(21px,4vw,28px);margin:24px 0 12px;line-height:1.25}
+.topicText{font-size:var(--font);line-height:1.68}
+.topicText h3{color:var(--sub);font-size:16px;margin:10px 0 20px}
+.topicText img{display:block;max-width:100%;height:auto;margin:15px auto}
+.topicText pre{max-width:100%;overflow:auto;font-size:.86em;line-height:1.5;white-space:pre;word-break:normal;padding:15px;border-radius:10px;background:#090f17}
+.topicText footer{color:var(--sub);font-size:13px;padding:8px 0}
+.topicText footer a{text-decoration:underline;display:inline}
+.topicFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;margin-top:12px}
+.topicFoot a,.topicFoot button:not(.btn){color:var(--a);min-height:44px;font-weight:700;font-size:15px}
