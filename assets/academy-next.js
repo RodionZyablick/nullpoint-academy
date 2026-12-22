@@ -1,3 +1,4 @@
+import {workshops} from "../workshops.js"
 import {courseControls, lessonControls} from '../mobile.js';
 import {createNotes, savedView} from '../notebook.js';
 import { startPractice } from '../practice.js';
@@ -856,10 +857,11 @@ function Ee(e) {
     we(`np.font`, H));
 }
 Ee(H);
-var W = (e) => (Z?.write ? z : p().entries)[e] || {},
+const linked=()=>!!(Z?.progress||Z?.write)
+var W = (e) => (linked() ? z : p().entries)[e] || {},
   De = (e) => k.findIndex((t) => t[4].includes(e)),
   Oe = (e = L) => k[e][4].map((e) => C[e]),
-  G = (e) => (Z?.write ? W(e).done : u(e)),
+  G = (e) => (linked() ? W(e).done : u(e)),
   ke = (e) => Oe(e).filter((e) => G(e.id)).length,
   Ae = () =>
     `<div class="switch">${k.map(([e, t, n], r) => `<a href="#track/${r}" class="${L === r ? `active` : ``}" style="--tone:${n}" aria-label="${t}" ${L === r ? `aria-current="page"` : ``}>${I(r)}${e}</a>`).join(``)}</div>`,
@@ -894,6 +896,25 @@ function Pe() {
     (A(`#access`).innerHTML = I(18) + (Z?.uid ? `Профиль` : Z?.login ? `Войти` : `Профиль`)));
 }
 let library,lessonStop,endControls;
+const flushStudy=()=>window.dispatchEvent(new Event('np-flush'))
+addEventListener('beforeunload',event=>{
+  if(Z?.progress)flushStudy()
+  if(Z?.progress&&Z.sync!=='ok'){event.preventDefault();event.returnValue=true}
+})
+function paintSync(){
+ const text=Z?.sync==='error'?'Ошибка сохранения. Повтори в профиле.':!navigator.onLine?'Нет сети. Оставь вкладку открытой.':Z?.sync==='writing'?'Сохраняю…':'Прогресс в аккаунте'
+ document.querySelectorAll('[data-sync]').forEach(el=>{el.textContent=text;el.classList.toggle('warning',Z?.sync==='error'||!navigator.onLine)})
+}
+for(const ev of ['np-sync','online','offline'])addEventListener(ev,paintSync)
+addEventListener('np-progress',()=>{
+ if(!library||!Z?.progress)return
+ library.receive()
+ if(document.querySelector('dialog[open],.folio,article.reader,.workshopOpen'))return
+ const top=scrollY
+ if(document.querySelector('.campus')){V?.();de();He();paintSync();window.scrollTo(0,top)}
+ else if(document.querySelector('.shelf')&&!A('#shelfquery')?.value&&A('[data-lang=all].on')){library.shelf();window.scrollTo(0,top)}
+})
+
 const Re=(i,j)=>library.book(i,j),Le=()=>library.shelf();
 function ze() {
   let [e, t, n, r] = ge[L];
@@ -1010,7 +1031,7 @@ function He() {
 <div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a>${library.topicCard(readingId,true)}</div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor((100 * l) / o.length)}%</b></div><div class="progress"><div style="width:${(100 * l) / o.length}%"></div></div><small>Пройдено ${l} из ${o.length} уроков</small></div>
 <div class="panel readnow"><h3>К текущему уроку</h3>${library.topicCard(readingId)}<a class="btn" href="#books/${L}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${L}">${I(7)}Практические задания</a><a href="#docs/${L}">${I(8)}TL;DR · Термины</a><a href="#docs/${L}?sources">${I(16)}Документация</a><a href="${P}lab/${s}">${I(3)}${xe[s]}</a></div>
-<div class="panel"><h3>Личный кабинет</h3><p class="hint">${Z?.write ? `Записи привязаны к аккаунту.` : v() + ` XP · Уровень ` + n() + ` · ` + (t.data.polar?.choices.length || 0) + `/5 смен`}</p><button class="main" data-do="account">Мой профиль</button><a class="quiet" href="${P}home">Классическая версия</a></div>
+<div class="panel"><h3>Личный кабинет</h3><p class="hint">${linked() ? `<span data-sync></span>` : v() + ` XP · Уровень ` + n() + ` · ` + (t.data.polar?.choices.length || 0) + `/5 смен`}</p><button class="main" data-do="account">Мой профиль</button><a class="quiet" href="${P}home">Классическая версия</a></div>
 </aside></div></div></div>`),
     courseControls({tracks:k,active:L,completed:ke,icon:I,open:K,head:q}),
     addPlanner(c), (V = ye(A(`.hero canvas`), L, i)),
@@ -1041,6 +1062,7 @@ function We() {
 }
 function Ge() {
   j.innerHTML = `<h1>Практика</h1><div id="extras"></div><p class="pad">Выбери тренажёр. Все задания работают в браузере.</p><div class="grid">${be.map(([e, t], n) => `<a class="lab" style="--accent:${k[n][2]}" href="#sim/${n}"><span class="tile" style="color:${k[n][2]}">${I(n)}</span><h3>${e}</h3><p>${t}</p></a>`).join(``)}</div><div class="titlebar" style="margin-top:32px"><h2>Лаборатории NULLPOINT</h2></div><div class="group">${xe.map((e, t) => `<a class="btn" href="${P}lab/${t}">${e}</a>`).join(``)}<a class="btn" href="${P}project">Итоговый проект</a></div>`;
+  workshops({root:A("#extras"),track:L,tracks:k,client:Z,esc:F})
 }
 function Ke() {
   let [e, t, n, r, i] = be[L],
@@ -1153,7 +1175,7 @@ function Ye() {
   ) {
     (A(`#autherror`).insertAdjacentHTML(
       `afterend`,
-      `<p>Ученикам доступна синхронизация после одобрения владельцем. Для входа используется Google. Заявка отправляется отдельно.</p><button id="google" class="main">Войти через Google</button>`,
+      `<p>Войди через Google на обоих устройствах. Уроки, ответы и книги будут доступны в аккаунте. Гостевой прогресс хранится отдельно.</p><button id="google" class="main">Войти через Google</button>`,
     ),
       t(A(`#google`), async()=>{try{await Z.login()}catch(error){A('#autherror').textContent=error.code==='auth/popup-blocked'?'Разреши всплывающие окна для этого сайта.':error.code==='auth/popup-closed-by-user'?'Окно входа закрыто. Можно продолжить как гость.':'Не удалось войти. Проверь сеть и повтори вход.'}}));
       A('#autherror').before(A('#autherror').nextElementSibling,A('#google'));
@@ -1163,16 +1185,16 @@ function Ye() {
     owner: `Владелец`,
     student: `Ученик`,
     pending: `Заявка на рассмотрении`,
-    guest: `Гость`,
+    guest: `Участник`,
     blocked: `Доступ к синхронизации закрыт`,
     error: `Ошибка подключения к базе`,
   };
   (K(
     q(`Профиль`) +
-      `<p>${F(Z.email)} · ${n[Z.role]}</p><div id="autherror" role="status"></div>${Z.apply ? `<p>Администратор увидит твою почту и статус заявки. После одобрения в Firestore будут сохраняться личные заметки, закладки и прогресс уроков.</p><button id="apply" class="main">Запросить доступ</button>` : ``}${Z.write ? `<p>Прогресс и записи синхронизируются отдельно от гостевых данных.</p>` : ``}<div class="group"><button class="btn" id="leave">Выйти</button><button class="btn" id="refresh">Обновить</button>${Z.page ? `<button class="main" id="manage">Управление доступом</button>` : ``}</div><section id="requests"></section>${Z.install?'<details><summary>Импорт закрытой программы</summary><p>Выбери файл owner-lessons.json из своего архива. Уроки будут доступны только владельцу.</p><input id="vaultFile" type="file" accept=".json"><button class="btn" id="loadVault">Импортировать</button></details>':''}<details><summary>Идентификатор аккаунта</summary><p style="overflow-wrap:anywhere">${F(Z.uid)}</p></details>`,
+      `<p>${F(Z.email)} · ${n[Z.role]}</p><div id="autherror" role="status"></div>${Z.apply ? `<p>Администратор увидит твою почту и статус заявки. После одобрения станут доступны личные заметки.</p><button id="apply" class="main">Запросить доступ</button>` : ``}${linked() ? `<p data-sync></p><p>Открой академию под тем же аккаунтом на другом устройстве и нажми «Продолжить». Гостевые данные хранятся отдельно.</p><button id="syncNow" class="btn">Сохранить сейчас</button>` : ``}<div class="group"><button class="btn" id="leave">Выйти</button><button class="btn" id="refresh">Обновить</button>${Z.page ? `<button class="main" id="manage">Управление доступом</button>` : ``}</div><section id="requests"></section>${Z.install?'<details><summary>Импорт закрытой программы</summary><p>Выбери файл owner-lessons.json из своего архива. Уроки будут доступны только владельцу.</p><input id="vaultFile" type="file" accept=".json"><button class="btn" id="loadVault">Импортировать</button></details>':''}<details><summary>Идентификатор аккаунта</summary><p style="overflow-wrap:anywhere">${F(Z.uid)}</p></details>`,
   ),
-    t(A(`#apply`), Z.apply),
-    t(A(`#leave`), Z.logout),
+    paintSync(),t(A("#syncNow"),async()=>{flushStudy();Z.retry?.();paintSync()}),t(A(`#apply`), Z.apply),
+    t(A(`#leave`), async()=>{flushStudy();if(Z.sync&&Z.sync!=="ok"){U("Дождись сохранения перед выходом");return}await Z.logout()}),
     t(A(`#refresh`), () => location.reload()));
   async function r(e) {
     let { rows: i, cursor: a } = await Z.page(e),
@@ -1252,7 +1274,7 @@ ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do
           U(r.error || r.toast || `Урок завершён`));
     }),
     G(e) || Q(e, `visit`, !0));
-  endControls=lessonControls({id:e,uid:Z?.uid,passed:o,total:t.tasks.length,open:K,head:q,icon:I,getFont:()=>H,setFont:Ee})
+  endControls=lessonControls({id:e,client:Z,record:W(e),uid:Z?.uid,passed:o,total:t.tasks.length,open:K,head:q,icon:I,getFont:()=>H,setFont:Ee})
   if(notes && location.hash.endsWith('?memo')) {
     const memo=A('.memoEditor')
     requestAnimationFrame(()=>{if(memo.isConnected)memo.scrollIntoView({block:'center'})})
@@ -1262,13 +1284,13 @@ ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do
 
 }
 async function Q(e, t, n) {
-  if (Z?.write)
+  if (linked())
     try {
-      await Z.write(e, t, n);
+      if(Z.progress)await Z.progress("l"+e,t==="visit"?{}:{[t]:n});else await Z.write(e,t,n);
     } catch {
       return (U(`Запись не сохранена. Проверь сеть и доступ.`), !1);
     }
-  if (Z?.write)
+  if (linked())
     z[e] = {
       ...W(e),
       ...(t === `visit` ? {} : { [t]: n }),
@@ -1331,12 +1353,16 @@ function $() {
     ((document.title =
       (document.querySelector(`h1`)?.textContent || `Академия`) +
       ` · NULLPOINT`),
-      window.scrollTo(0, 0));
+      window.scrollTo(0, 0),paintSync());
   }
 }
 (document.addEventListener(`click`, async (e) => {
   let t = e.target.closest(`button,a`);
   if (t) {
+    if(t.dataset.resumeTest!==undefined){
+      const n=Number(t.dataset.resumeTest)
+      startPractice({client:Z,track:n,lessons:Oe(n),open:K,head:q,escape:F,color:k[n][2],course:k[n][0]});return
+    }
     if ((t.matches(`dialog a`) && M.close(), t.dataset.save !== void 0)) {
       let e = Number(t.dataset.save),
         n = !W(e).saved;
@@ -1348,7 +1374,7 @@ function $() {
         (t.disabled = !1));
     }
     if (t.dataset.topic !== undefined) library.showTopic(Number(t.dataset.topic));
-    (t.dataset.do === `quick` && startPractice({lessons:Oe(),open:K,head:q,escape:F,color:k[L][2],course:k[L][0]}),
+    (t.dataset.do === `quick` && startPractice({client:Z,track:L,lessons:Oe(),open:K,head:q,escape:F,color:k[L][2],course:k[L][0]}),
       t.id === `find` && Je(),
       (t.id === `access` || t.dataset.do === `account`) && Xe(),
       t.dataset.do === `close` && M.close(),
@@ -1399,7 +1425,7 @@ async function Qe() {
   (e(),
     l(e),
     addEventListener(`np-profile`, () => {
-      if (!library || Z?.write) return;
+      if (!library || linked()) return;
       if (R === 2 || R === 4 || A(`.reader`) || A(`dialog[open]`)) {
         A(`#finish`) &&
           u(+location.hash.split(`/`)[1]) &&
@@ -1454,7 +1480,7 @@ async function Qe() {
   }
   if(cloudState==='loading')cloudState=''
   try{if(Z?.uid)sessionStorage.setItem("np.signed","yes");else sessionStorage.removeItem("np.signed")}catch{}
-  if(!shown||Z?.uid){lessonStop?.();lessonStop=null;show()}
+  if(!shown||Z?.uid){lessonStop?.();lessonStop=null;show();Z?.listen?.()}
   else {Pe();if(A('.cloudNotice')&&M.open) Xe()}
 }
 function deadline(task,ms) {
@@ -1470,7 +1496,7 @@ function trackPosition(id){
  const article=A('article.reader')
  const targets=[...article.querySelectorAll(':scope > h1, :scope > p, :scope > .block, :scope > h2, :scope > pre, ol li, .question, .readingStep')]
  const key='np.lessonPos.'+(Z?.uid||'guest')+'.'+id
- const prev=Z?.write?W(id).paragraph:Ce(key).at
+ const prev=linked()?W(id).paragraph:Ce(key).at
  let saved=prev||0,timer,active=false
  const flush=()=>{
    clearTimeout(timer)
@@ -1479,14 +1505,14 @@ function trackPosition(id){
    const at=window.scrollY<40?0:idx<0?targets.length-1:idx
    if(saved===at||at<0)return
    saved=at
-   if(Z?.write)Q(id,'paragraph',at)
+   if(linked())Q(id,'paragraph',at)
    else we(key,{at})
  }
- const move=()=>{clearTimeout(timer);timer=setTimeout(flush,Z?.write?2200:400)}
+ const move=()=>{clearTimeout(timer);timer=setTimeout(flush,linked()?700:400)}
  const hidden=()=>{if(document.hidden)flush()}
  requestAnimationFrame(()=>{if(!article.isConnected)return;if(prev>0)targets[prev]?.scrollIntoView({block:'start',behavior:'instant'});active=true;window.addEventListener('scroll',move,{passive:true})})
- window.addEventListener('pagehide',flush)
+ window.addEventListener('pagehide',flush);window.addEventListener('np-flush',flush)
  document.addEventListener('visibilitychange',hidden)
- lessonStop=()=>{flush();window.removeEventListener('scroll',move);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',hidden)}
+ lessonStop=()=>{flush();window.removeEventListener('scroll',move);window.removeEventListener('pagehide',flush);window.removeEventListener('np-flush',flush);document.removeEventListener('visibilitychange',hidden)}
 }
 Qe();

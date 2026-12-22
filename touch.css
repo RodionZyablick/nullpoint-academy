@@ -184,3 +184,46 @@
  #readpct{display:none}
  .readerbar{gap:0;padding-inline:6px}
 }
+[data-sync]{font-size:13px;color:var(--sub);display:inline-block}
+[data-sync]:before{display:inline-block;content:'';width:7px;height:7px;border-radius:50%;background:var(--a);margin-right:7px}
+[data-sync].warning{color:#ffb884}
+.pdfBook{max-width:830px}
+.pdfBook .readerbar{display:flex;justify-content:space-between}
+.pdfBook .icon{font-size:24px;min-width:38px}
+.pdfBook #pin[aria-pressed=true]{color:var(--a);background:#294437}
+.pdfName,.pdfBook footer{padding:12px 16px;color:var(--sub);font-size:13px;line-height:1.65}
+.pdfBook footer a{color:var(--a)}
+.paperWindow{width:100%;overflow:auto;overscroll-behavior-x:contain;min-height:200px}
+.paperWindow canvas{max-width:none;height:auto}
+.paperWindow canvas:not([hidden]){display:block}
+.pdfStatus{padding:30px 20px}
+.pdfTurn{position:sticky;bottom:0;background:#101721;display:flex;justify-content:space-between;align-items:center;gap:5px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));font-size:14px;z-index:3}
+.pdfTurn button{height:44px;min-width:44px;background:#202936;color:var(--a);border-radius:11px;font-size:22px}
+.pdfTurn button.btn{font-size:14px;padding:0 10px}
+.pdfTurn button:disabled{opacity:.38}
+.pdfTurn input{width:62px;display:inline-block;text-align:center;padding:8px 3px;margin:0;font-size:16px;height:44px}
+.pdfTurn input::-webkit-inner-spin-button{display:none}
+@media(max-width:360px){.pdfTurn{padding-inline:5px;gap:3px}.pdfTurn button.btn{font-size:13px;padding:0 7px}.pdfTurn input{width:46px}}
+.resumeTest{width:100%;text-align:left}
+.workshopOpen{max-width:820px;margin:20px 0;padding:clamp(16px,3vw,32px);background:linear-gradient(128deg,var(--t),transparent 45%),var(--card);border-radius:18px;border:1px solid var(--edge);scroll-margin-top:72px}
+.workshopOpen .caseTop,.workshopOpen dl div,.caseAnswer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.caseTop{color:var(--a);font-weight:650}
+.workshopOpen h3{font-size:clamp(22px,4vw,30px);margin:16px 0}
+.workshopOpen p,.workshopOpen label{line-height:1.65}
+.workshopOpen summary{cursor:pointer;color:var(--a);padding:14px 0;font-weight:650}
+.workshopOpen dl{padding:10px 15px;background:#080f18;border-radius:14px;margin:16px 0}
+.workshopOpen dl div{padding:9px 0;font-size:15px}
+.workshopOpen dl div+div,.workshopOpen form+form{border-top:1px solid var(--line)}
+.workshopOpen dd{color:var(--a);margin:0;font-weight:700}
+.workshopOpen form{display:grid;gap:10px;padding:14px 0}
+.caseAnswer input{flex:1;min-width:0;margin:0;font-size:16px}
+.caseAnswer button{min-height:46px}
+.workshopOpen form small{font-size:14px;line-height:1.5}
+.workshopOpen .retry{color:#ffc48a}
+.workshopOpen button[hidden]{display:none}
+.caseTop strong{white-space:nowrap}
+.pdfBook .pdfName{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px}
+.pdfName button{min-height:40px;color:var(--a);font-size:14px}
+.extract{padding:10px clamp(18px,5vw,52px);line-height:1.72;overflow-wrap:anywhere;color:#e1e8f1}
+.extract p{font:inherit;color:inherit}
+@media(max-width:780px){.pdfBook .paperWindow{min-height:40vh}.workshopOpen{padding:17px}}

@@ -35,7 +35,7 @@ export async function connect(config){
  const reading=collection(db,'users',uid,'reading')
  const docs=await getDocsFromServer(reading)
  session.readings=Object.fromEntries(docs.docs.map(item=>[item.id,{...item.data(),time:item.data().touched.toMillis()}]))
- session.setReading=(key,row)=>setDoc(doc(reading,key),{...row,touched:serverTimestamp()})
+
  const ref=collection(db,'users',uid,'lessons')
  const rows=await getDocsFromServer(ref)
  session.lessons=Object.fromEntries(rows.docs.map(d=>[d.id,{...d.data(),touched:d.data().touched?.toMillis()||0}]))
@@ -47,8 +47,67 @@ export async function connect(config){
    if(value!==memo)tx.set(target,{memo,touched:serverTimestamp()},{merge:true})
    return {conflict:false}
  })
- session.write=(id,key,v)=>setDoc(doc(ref,String(id)),{...(key==='visit'?{}:{[key]:v}),touched:serverTimestamp()},{merge:true})
+ session.write=(id,key,v)=>session.progress("l"+id,key==="visit"?{}:{[key]:v})
  onSnapshot(admin?owner:request,d=>{if(!d.metadata.fromCache&&(admin?d.data()?.enabled!==true:d.data()?.role!=='student'))location.reload()},()=>{document.body.replaceChildren('Доступ изменился. Обнови страницу.')})
+ }
+ if(role!=='blocked'){
+   const progress=collection(db,'users',uid,'progress')
+   const checkpoints=await getDocsFromServer(progress)
+   session.readings??={}
+   session.lessons??={}
+   session.sessions={}
+   const apply=(key,data)=>{
+     const time=data.touched?.toMillis()||0
+     if(key.startsWith('b')){
+       session.readings[key.slice(1)]={...data,time}
+     }else if(key.startsWith('l')){
+       const id=key.slice(1)
+       session.lessons[id]={...session.lessons[id],...data,touched:time}
+     }else{
+       try{session.sessions[key]={value:JSON.parse(data.state),time}}catch{}
+     }
+   }
+   for(const d of checkpoints.docs)apply(d.id,d.data())
+   const failed=new Map()
+   let pending=0,watching=false,watchError=false
+   const status=()=>{
+     session.sync=watchError||failed.size?'error':pending?'writing':'ok'
+     window.dispatchEvent(new Event('np-sync'))
+   }
+   session.progress=async(key,fields)=>{
+     const patch={...failed.get(key),...fields}
+     failed.delete(key)
+     pending++;status()
+     try{
+       await setDoc(doc(progress,key),{...patch,touched:serverTimestamp()},{merge:true})
+     }catch(error){
+       failed.set(key,{...patch,...failed.get(key)})
+       throw error
+     }finally{pending--;status()}
+   }
+   session.retry=()=>{if(watchError){watchError=false;watching=false;session.listen();status()}for(const [k,d] of Array.from(failed))session.progress(k,d).catch(()=>{})}
+   addEventListener('online',session.retry)
+   session.setReading=(key,row)=>session.progress('b'+key,row)
+   session.record=(key,value)=>{
+     session.sessions[key]={value,time:Date.now()}
+     return session.progress(key,{state:JSON.stringify(value)})
+   }
+   session.listen=()=>{
+     if(watching)return
+     watching=true
+     onSnapshot(progress,snapshot=>{
+       if(snapshot.metadata.fromCache)return
+       let changed=false
+       for(const change of snapshot.docChanges()){
+         const d=change.doc
+         if(change.type==='removed'||d.metadata.hasPendingWrites)continue
+         apply(d.id,d.data())
+         changed=true
+       }
+       if(changed)window.dispatchEvent(new Event('np-progress'))
+     },()=>{watchError=true;status()})
+   }
+   status()
  }
  session.role=role
  }catch{return {uid,email,role:'error',logout}}

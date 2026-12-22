@@ -1,4 +1,4 @@
-// Only the selected course number is kept across sessions. Answers stay in memory.
+// Guest answers stay in this tab. Account answers are saved separately per question.
 const answers = new Map()
 const $ = selector => document.querySelector(selector)
 const listIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg>'
@@ -41,11 +41,40 @@ export function courseControls({tracks,active,completed,icon,open,head}) {
   },{passive:false})
 }
 
-export function lessonControls({id,uid,passed,total,open,head,icon,getFont,setFont}) {
+export function lessonControls({id,client,record,uid,passed,total,open,head,icon,getFont,setFont}) {
   const root=$('article.reader'), bar=root.querySelector('.bar2')
   const forms=[...root.querySelectorAll('form.question')]
   const key=(uid || 'guest')+':'+id
   const stored=answers.get(key)||[]
+  let restoring=true,delay
+  const dirty=new Set()
+  if(client?.progress)forms.forEach((_,i)=>{
+    try{
+      const a=JSON.parse(record['a'+i])
+      if(a && typeof a==='object')stored[i]=a
+    }catch{}
+  })
+  function upload(){
+    clearTimeout(delay)
+    if(!client?.progress||!dirty.size)return
+    const patch={}
+    for(const i of dirty)patch['a'+i]=JSON.stringify(stored[i])
+    dirty.clear()
+    Object.assign(client.lessons[id]??={},patch)
+    client.progress('l'+id,patch).catch(()=>{})
+  }
+  function changed(i,now){
+    answers.set(key,stored)
+    if(restoring||!client?.progress)return
+    dirty.add(i)
+    clearTimeout(delay)
+    if(now)upload()
+    else delay=setTimeout(upload,450)
+  }
+  const hidden=()=>{if(document.hidden)upload()}
+  document.addEventListener('visibilitychange',hidden)
+  window.addEventListener('np-flush',upload)
+  window.addEventListener('pagehide',upload)
   const counter=document.createElement('span')
   counter.className='quizCount'
   counter.setAttribute('role','status')
@@ -74,15 +103,16 @@ export function lessonControls({id,uid,passed,total,open,head,icon,getFont,setFo
     form.addEventListener('submit',e=>{
       const ok=passed.has(i)
       stored[i]={value:input?.value,index:choices.indexOf(e.submitter),submitted:true}
-      answers.set(key,stored)
+      changed(i,true)
       form.dataset.answer=ok?'yes':'no'
       count()
       forms.forEach(f=>f.updateButton())
     })
     form.updateButton=refresh
+    if(input)input.maxLength=90
     if(input)input.addEventListener('input',()=>{
       stored[i]={value:input.value}
-      answers.set(key,stored)
+      changed(i,false)
       passed.delete(i)
       form.querySelector('.result').textContent=''
       delete form.dataset.answer
@@ -100,6 +130,8 @@ export function lessonControls({id,uid,passed,total,open,head,icon,getFont,setFo
       if(btn)form.requestSubmit(btn)
     }
   })
+  restoring=false
+  if(client?.progress)root.querySelector('.quiz h3').insertAdjacentHTML('afterend','<small data-sync role="status"></small>')
   const contents=$('#lessonIndex')
   contents.innerHTML=listIcon+'<span>Разделы</span>'
   const sections=[
@@ -150,6 +182,10 @@ export function lessonControls({id,uid,passed,total,open,head,icon,getFont,setFo
   addEventListener('resize',progress)
   progress()
   return ()=>{
+    upload()
+    document.removeEventListener('visibilitychange',hidden)
+    window.removeEventListener('np-flush',upload)
+    window.removeEventListener('pagehide',upload)
     observer.disconnect()
     removeEventListener('scroll',progress)
     removeEventListener('resize',progress)

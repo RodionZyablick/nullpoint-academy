@@ -352,3 +352,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Full, unchanged PDF editions distributed in this noncommercial academy
+The Linux Command Line, Seventh Internet Edition, 25.12A
+Copyright © 2026 William Shotts. https://linuxcommand.org/tlcl.php
+CC BY-NC-ND 3.0 US https://creativecommons.org/licenses/by-nc-nd/3.0/us/
+An Introduction to Computer Networks, Release 2.0.11, Peter L. Dordal
+https://intronetworks.cs.luc.edu/ · CC BY-NC-ND 3.0
+https://creativecommons.org/licenses/by-nc-nd/3.0/
+The PDF files retain the original copyright, acknowledgments and licenses.
+The exercises in workshops.js are separate materials by NULLPOINT Academy.
+PDF.js 6.5.438, Mozilla contributors, Apache License 2.0.
+See library/editions/LICENSE and https://github.com/mozilla/pdf.js
+Introduction to Programming Using Java, Version 9.0, JavaFX Edition.
+Copyright ©1996–2022 David J. Eck, https://math.hws.edu/javanotes/
+Unmodified PDF, CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
