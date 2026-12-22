@@ -93,28 +93,57 @@ async function prepareBook(i,btn){
  finally{btn.disabled=false}
 }
 function shelf(){
+const shelfIndex=readerId
 main.innerHTML=`<div class="libtop"><h1>Библиотека</h1><input id="shelfquery" type="search" placeholder="Книга, автор или глава" aria-label="Поиск по библиотеке"></div>
 ${historyCard()}
 <div class="group libfilters"><button class="pill on" data-lang="all">Все издания</button><button class="pill" data-lang="RU">На русском</button><button class="pill" data-lang="EN">На английском</button><button class="pill" data-lang="started">Начатые</button><button class="pill" data-lang="local">Загруженные</button></div>
 <div class="shelf">${[2,5,3,4,1,0].map(i=>{
 const [title,author,lang,ink]=books[i],n=catalogue[i]?.length||0,done=Object.keys(marks).filter(k=>k.startsWith(i+'-')&&marks[k]).length
-return `<section class="entry" style="--ink:${ink}"><a class="volume" data-i="${i}" href="${bookLink(i)}">${cover(i)}<div><small>${lang} · ${i===0?'Избранные главы':i===1?'Практикум':n+' разд.'}</small><h3>${title}</h3><p>${author}</p><b>${lastPlace[i]?'Продолжить':'Читать'}</b></div></a><div class="row shelfstatus"><small>${done} из ${n}</small><button data-download="${i}">Скачать для чтения</button></div></section>`}).join('')}</div><p id="nomatch" hidden>Здесь пока нет книг. Попробуй другой фильтр.</p>`
+return `<section class="entry" style="--ink:${ink}"><a class="volume" data-i="${i}" href="${bookLink(i)}">${cover(i)}<div><small>${lang} · ${i===0?'Избранные главы':i===1?'Практикум':n+' разд.'}</small><h3>${title}</h3><p>${author}</p><b>${lastPlace[i]?'Продолжить':'Читать'} →</b>${done?'<small class="readCount">Прочитано '+done+' из '+n+'</small>':''}</div></a><div class="row shelfstatus"><button data-browse="${i}" aria-label="Оглавление · ${esc(title)}">${ic(17)} Оглавление</button><button data-download="${i}">Скачать для чтения</button></div></section>`}).join('')}</div><p id="nomatch" hidden>Здесь пока нет книг. Попробуй другой фильтр.</p>`
+main.querySelectorAll('[data-browse]').forEach(button=>button.onclick=()=>{
+ const i=Number(button.dataset.browse),book=books[i]
+ openModal(head(esc(book[0]))+`<div class="chapterList"><input id="chapterSearch" type="search" aria-label="Найти главу" placeholder="Найти главу" autocomplete="off"><div id="chapterResults"></div></div>`)
+ const input=$('#chapterSearch'),results=$('#chapterResults')
+ const draw=()=>{
+  const query=input.value.toLowerCase().trim()
+  results.innerHTML=catalogue[i].map(([title,mins],j)=>{
+   if(query&&!title.toLowerCase().includes(query))return ''
+   const key=bookKey(i,j),row=reading[key],active=j===lastPlace[i]?.j
+   return `<a href="${bookLink(i,j)}" ${active?'aria-current="location"':''}><span>${marks[key]?'✓':String(j+1).padStart(2,'0')}</span><div>${esc(title)}<small>${mins} мин${marks[key]?' · Прочитано':active?' · Продолжить чтение':row?.percent?' · '+row.percent+'%':''}${row?.pin>=0?' · Есть закладка':''}</small></div></a>`
+  }).join('')||'<p role="status">Глав с таким названием нет.</p>'
+ }
+ const query=$('#shelfquery').value.trim()
+ if(catalogue[i].some(([name])=>name.toLowerCase().includes(query.toLowerCase())))input.value=query
+ draw()
+ input.oninput=draw
+})
 const apply=()=>{let q=$('#shelfquery').value.toLowerCase().trim(),lang=$('[data-lang].on').dataset.lang,hits=0
 for(let a of main.querySelectorAll('.volume')){
 let i=+a.dataset.i,pos=catalogue[i]?.findIndex(x=>x[0].toLowerCase().includes(q))??-1
 const fits=lang==='all'||lang===books[i][2]||lang==='started'&&lastPlace[i]||lang==='local'&&a.parentElement.dataset.local==='1'
 a.parentElement.hidden=a.hidden=!fits||!!q&&!books[i].slice(0,2).join(' ').toLowerCase().includes(q)&&pos<0
 a.href=bookLink(i,q&&pos>=0?pos:nextChapter(i));if(!a.hidden)hits++
+const matches=q?catalogue[i].filter(([name])=>name.toLowerCase().includes(q)).length:0
+const browse=a.parentElement.querySelector('[data-browse]')
+browse.innerHTML=ic(17)+(matches?'Главы · '+matches:'Оглавление')
+if(matches>0){
+ a.querySelector('b').textContent=toc(i,pos)+' →'
+}else a.querySelector('b').textContent=(lastPlace[i]?'Продолжить':'Читать')+' →'
 }
-$('#nomatch').hidden=!!hits}
-$('#shelfquery').oninput=apply
+$('#nomatch').hidden=!!hits
+ const recent=main.querySelector('.readingNow')
+ if(recent)recent.hidden=!!q||lang!=='all'
+ main.querySelectorAll('[data-lang]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===lang)))
+}
+$('#shelfquery').oninput=apply;apply()
 main.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{$('[data-lang].on').classList.remove('on');b.classList.add('on');apply()})
 main.querySelectorAll('[data-download]').forEach(b=>{
  let i=Number(b.dataset.download)
  const status=async()=>{
+ if(shelfIndex!==readerId||!b.isConnected)return
  if(!window.caches){b.disabled=true;b.textContent="Нужен HTTPS";return}
  try{let ok=await (await caches.open('np-books-v4')).match('./library/book-'+i+'.ready')
- if(!b.isConnected)return
+ if(!b.isConnected||shelfIndex!==readerId)return
  b.closest('.entry').dataset.local=ok?'1':'0';b.textContent=ok?'Удалить загрузку':'Скачать для чтения';apply()}catch{b.disabled=true}}
  status();b.onclick=async()=>{await prepareBook(i,b);await status()}
 })
@@ -246,8 +275,44 @@ if(!s)return
 nodes.forEach((el,k)=>{let str=el.textContent,at=str.toLowerCase().indexOf(s);if(at<0||out.childElementCount>=60)return
 let b=document.createElement('button');b.className='choice';b.textContent=str.slice(Math.max(0,at-35),at+100);b.onclick=()=>{jump(k);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2300)};out.append(b)})
 if(!out.children.length)out.textContent='Нет совпадений'};$('#term').focus()}
-$('#typeset').onclick=()=>{openModal(head('Вид страницы')+'<div class="group"><button class="btn" data-do="less">А−</button><button class="btn" data-do="more">А+</button><button class="btn" id="family">Шрифт</button><button class="btn" id="lines">Интервал</button></div><div class="group"><button class="pill" data-theme="dark">Ночь</button><button class="pill" data-theme="paper">Бумага</button><button class="pill" data-theme="day">День</button></div>')
-modal.querySelectorAll('button:not([data-do=close])').forEach(b=>b.onclick=()=>{let k=position();if(b.dataset.theme)pref.theme=b.dataset.theme;if(b.id==='family')pref.serif=!pref.serif;if(b.id==='lines')pref.spacing=pref.spacing==='wide'?'regular':'wide';write('np.layout',pref);format();requestAnimationFrame(()=>nodes[k]?.scrollIntoView())})}
+$('#typeset').onclick=()=>{
+ openModal(head('Вид страницы')+`
+ <div class="pageSettings">
+  <div class="fontControl"><span>Размер текста</span><button class="btn" data-do="less" aria-label="Уменьшить текст">А−</button><b id="typeSize"></b><button class="btn" data-do="more" aria-label="Увеличить текст">А+</button></div>
+  <div class="themeOptions"><button data-theme="dark">Ночь</button><button data-theme="paper">Бумага</button><button data-theme="day">День</button></div>
+  <button class="choice" id="family">Шрифт с засечками</button>
+  <button class="choice" id="lines">Увеличенный интервал</button>
+  <div id="sampleText" class="fontSample"></div>
+ </div>`)
+ const refresh=()=>{
+  const size=parseInt(getComputedStyle(panel).getPropertyValue('--font'))||18
+  $('#typeSize').textContent=size
+  modal.querySelector('[data-do=less]').disabled=size<=16
+  modal.querySelector('[data-do=more]').disabled=size>=24
+  $('#family').setAttribute('aria-pressed',String(!!pref.serif))
+  $('#lines').setAttribute('aria-pressed',String(pref.spacing==='wide'))
+  modal.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===panel.dataset.theme)))
+  const sample=$('#sampleText')
+  sample.textContent=nodes.find(el=>el.matches('p')&&el.textContent.length>36)?.textContent.slice(0,150)||title
+  sample.style.fontFamily=pref.serif?'Georgia, serif':'inherit'
+  sample.style.lineHeight=panel.style.getPropertyValue('--lineheight')
+  sample.style.backgroundColor=getComputedStyle(panel).backgroundColor
+  sample.style.color=getComputedStyle(panel).color
+ }
+ refresh()
+ modal.querySelectorAll('.pageSettings button').forEach(b=>b.onclick=()=>{
+  const anchor=nodes[position()],top=anchor?.getBoundingClientRect().top
+  if(b.dataset.theme)pref.theme=b.dataset.theme
+  if(b.id==='family')pref.serif=!pref.serif
+  if(b.id==='lines')pref.spacing=pref.spacing==='wide'?'regular':'wide'
+  write('np.layout',pref);format()
+  requestAnimationFrame(()=>{
+    if(!panel.isConnected)return
+    if(anchor&&scrollY>64)scrollBy(0,anchor.getBoundingClientRect().top-top)
+    if($('#sampleText'))refresh()
+  })
+ })
+}
 $('#pin').setAttribute('aria-pressed',String(pin>=0));$('#pin').onclick=()=>{let k=position(),was={k:pin}
 openModal(head('Закладка главы')+`<p>${esc(nodes[k]?.textContent.slice(0,140))}</p><button class="main" id="pinnew">Запомнить этот абзац</button>${Number.isInteger(was.k)&&was.k>=0?'<button class="choice" id="goto">К сохранённому абзацу</button><button class="choice" id="unpin">Убрать закладку</button>':''}`);$('#pinnew').onclick=()=>{pin=k;$('#pin').setAttribute('aria-pressed','true');savePlace(true);dialog.close();toast('Закладка сохранена')};if($('#goto')){
  $('#goto').onclick=()=>jump(was.k)

@@ -1,3 +1,4 @@
+import {courseControls, lessonControls} from '../mobile.js';
 import {createNotes, savedView} from '../notebook.js';
 import { startPractice } from '../practice.js';
 import {createLibrary} from "../reader.js";
@@ -864,6 +865,7 @@ var W = (e) => (Z?.write ? z : p().entries)[e] || {},
     `<div class="switch">${k.map(([e, t, n], r) => `<a href="#track/${r}" class="${L === r ? `active` : ``}" style="--tone:${n}" aria-label="${t}" ${L === r ? `aria-current="page"` : ``}>${I(r)}${e}</a>`).join(``)}</div>`,
   K = (e) => {
     ((N.innerHTML = e), M.open || M.showModal());
+    M.scrollTop=0;
   },
   q = (e) =>
     `<div class="row"><h2>${e}</h2><button class="icon" data-do="close" aria-label="Закрыть">${I(14)}</button></div>`,
@@ -887,10 +889,11 @@ function Pe() {
         `<a href="#${[`track`, `labs`, `docs`, `saved`, `books`][t]}/${L}" class="${R === t ? `on` : ``}" ${R===t?'aria-current="page"':''}>${I(t === 4 ? 8 : t === 2 ? 16 : 6 + t)}${e}</a>`,
     )
     .join(``)),
+    (A('.brand').href='#track/'+L),
     (A(`#find`).innerHTML = I(10)),
     (A(`#access`).innerHTML = I(18) + (Z?.uid ? `Профиль` : Z?.login ? `Войти` : `Профиль`)));
 }
-let library,lessonStop;
+let library,lessonStop,endControls;
 const Re=(i,j)=>library.book(i,j),Le=()=>library.shelf();
 function ze() {
   let [e, t, n, r] = ge[L];
@@ -998,13 +1001,18 @@ function He() {
         (B === 2 && G(e.id)) ||
         (B === 3 && e.extra),
     );
+  if(Ce('np.track')!==L)we('np.track',L)
+  const mins=c.reduce((sum,item)=>sum+item.min,0)
+  const duration=Math.floor(mins/60)+' ч'+(mins%60?' '+mins%60+' мин':'')
+  const plural=new Intl.PluralRules('ru').select(o.length);
   const readingId = d.extra ? c.find(item=>!item.extra).id : d.id;
-  ((j.innerHTML = `<div class="campus"><div class="rail"><h3>Направления</h3>${Ae()}<a class="bookshelf" href="#books/${L}">${I(8)}Книжная полка</a></div><div class="desk">${library.historyCard(true)}<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${I(L)} ${o.length} уроков · ${Math.round((c.reduce((e, t) => e + t.min, 0) / 60) * 10) / 10} ч</div><h1>${r}</h1><p>${a}</p><div class="actions"><a class="main" href="#read/${d.id}">${I(12)}${l === o.length ? `Повторить` : l || u ? `Продолжить` : `Начать курс`}</a><a class="btn" href="#sim/${L}">${I(7)}Тренажёр</a></div></div></section>
+  ((j.innerHTML = `<div class="campus"><div class="rail"><h3>Направления</h3>${Ae()}<a class="bookshelf" href="#books/${L}">${I(8)}Книжная полка</a></div><div class="desk">${library.historyCard(true)}<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${I(L)} ${o.length} ${plural==='one'?'урок':plural==='few'?'урока':'уроков'} · ${duration}</div><h1>${r}</h1><p>${a}</p><div class="courseProgress"><div class="courseTrack" aria-hidden="true"><span style="width:${100*l/o.length}%"></span></div><small>${l} из ${o.length}</small></div><div class="actions"><a class="main" href="#read/${d.id}">${I(12)}${l === o.length ? `Повторить` : l || u ? `Продолжить` : `Начать курс`}</a><a class="btn" href="#sim/${L}">${I(7)}Тренажёр</a></div></div></section>
 <div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a>${library.topicCard(readingId,true)}</div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor((100 * l) / o.length)}%</b></div><div class="progress"><div style="width:${(100 * l) / o.length}%"></div></div><small>Пройдено ${l} из ${o.length} уроков</small></div>
 <div class="panel readnow"><h3>К текущему уроку</h3>${library.topicCard(readingId)}<a class="btn" href="#books/${L}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${L}">${I(7)}Практические задания</a><a href="#docs/${L}">${I(8)}TL;DR · Термины</a><a href="#docs/${L}?sources">${I(16)}Документация</a><a href="${P}lab/${s}">${I(3)}${xe[s]}</a></div>
 <div class="panel"><h3>Личный кабинет</h3><p class="hint">${Z?.write ? `Записи привязаны к аккаунту.` : v() + ` XP · Уровень ` + n() + ` · ` + (t.data.polar?.choices.length || 0) + `/5 смен`}</p><button class="main" data-do="account">Мой профиль</button><a class="quiet" href="${P}home">Классическая версия</a></div>
 </aside></div></div></div>`),
+    courseControls({tracks:k,active:L,completed:ke,icon:I,open:K,head:q}),
     addPlanner(c), (V = ye(A(`.hero canvas`), L, i)),
     fe());
 }
@@ -1032,7 +1040,7 @@ function We() {
     e(location.hash.endsWith(`?sources`)));
 }
 function Ge() {
-  j.innerHTML = `<h1>Практика</h1><div id="extras"></div><p class="pad">Меняй условия и наблюдай результат. Все модели работают в браузере.</p><div class="grid">${be.map(([e, t], n) => `<a class="lab" href="#sim/${n}"><span class="tile" style="color:${k[n][2]}">${I(n)}</span><h3>${e}</h3><p>${t}</p></a>`).join(``)}</div><div class="titlebar" style="margin-top:32px"><h2>Лаборатории NULLPOINT</h2></div><div class="group">${xe.map((e, t) => `<a class="btn" href="${P}lab/${t}">${e}</a>`).join(``)}<a class="btn" href="${P}project">Итоговый проект</a></div>`;
+  j.innerHTML = `<h1>Практика</h1><div id="extras"></div><p class="pad">Выбери тренажёр. Все задания работают в браузере.</p><div class="grid">${be.map(([e, t], n) => `<a class="lab" style="--accent:${k[n][2]}" href="#sim/${n}"><span class="tile" style="color:${k[n][2]}">${I(n)}</span><h3>${e}</h3><p>${t}</p></a>`).join(``)}</div><div class="titlebar" style="margin-top:32px"><h2>Лаборатории NULLPOINT</h2></div><div class="group">${xe.map((e, t) => `<a class="btn" href="${P}lab/${t}">${e}</a>`).join(``)}<a class="btn" href="${P}project">Итоговый проект</a></div>`;
 }
 function Ke() {
   let [e, t, n, r, i] = be[L],
@@ -1205,7 +1213,7 @@ function Ze(e) {
     i = n.indexOf(e),
     a = n[i + 1],
     o = new Set();
-  j.innerHTML = `<article class="reader"><div class="row bar2"><a href="#track/${L}">${I(L)}${k[L][0]}</a><button class="icon" data-do="less" aria-label="Мельче">A−</button><button class="icon" data-do="more" aria-label="Крупнее">A+</button>${je(e)}</div>
+  j.innerHTML = `<article class="reader"><div class="row bar2"><a href="#track/${L}">${I(L)}${k[L][0]}</a><button id="lessonIndex" aria-label="Разделы урока" aria-haspopup="dialog"></button><button class="icon" id="lessonStyle" aria-label="Настройки чтения">Аа</button>${je(e)}</div>
 <div class="meta">Урок ${i + 1} из ${n.length} · ${t.min} мин</div><h1>${F(t.title)}</h1><p class="lead">${F(t.goal)}</p><div id="extras"></div><p>${F(t.plain)}</p>${t.analogy ? `<div class="block"><b>Пример</b><p>` + F(t.analogy) + `</p></div>` : ``}<h2>Как это работает</h2><p>${F(t.tech)}</p>
 ${t.code ? `<pre>` + F(t.code) + `</pre>` : ``}<h2>Разбор по шагам</h2><ol>${t.steps.map(([e, t]) => `<li><b>` + F(e) + `</b>. ` + F(t) + `</li>`).join(``)}</ol>
 ${library.topicCard(e)}<div class="panel quiz"><h3>Проверь себя</h3>${t.tasks.map((e, t) => `<form class="question" data-index="${t}"><b>${F(e.q)}</b>${e.choices.length ? e.choices.map((e) => `<button class="choice" type="submit">${F(e)}</button>`).join(``) : `<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>`}<div class="result" role="status"></div></form>`).join(``)}</div>
@@ -1244,6 +1252,7 @@ ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do
           U(r.error || r.toast || `Урок завершён`));
     }),
     G(e) || Q(e, `visit`, !0));
+  endControls=lessonControls({id:e,uid:Z?.uid,passed:o,total:t.tasks.length,open:K,head:q,icon:I,getFont:()=>H,setFont:Ee})
   if(notes && location.hash.endsWith('?memo')) {
     const memo=A('.memoEditor')
     requestAnimationFrame(()=>{if(memo.isConnected)memo.scrollIntoView({block:'center'})})
@@ -1278,9 +1287,10 @@ async function Q(e, t, n) {
   return !0;
 }
 function $() {
-  notes?.detach();library.close();lessonStop?.();lessonStop=null;V?.();V=null;de();M.close();
+  notes?.detach();library.close();lessonStop?.();endControls?.();endControls=null;lessonStop=null;V?.();V=null;de();M.close();
   let [e, t] = location.hash.slice(1).split(`?`)[0].split(`/`),
     n = Number(t) || 0;
+  if(!e && !t){const chosen=Ce("np.track");if(Number.isInteger(chosen)&&k[chosen])n=chosen}
   if (
     /^(desktop|home|map|lab|lesson|project|settings|review|library|badges|notes|stats|challenges|exam)$/.test(
       e,
