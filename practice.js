@@ -45,7 +45,7 @@ export function startPractice({client,track,lessons, open, head, escape, color, 
   const top=head('Мини-тест')+'<div class="recap" style="--a:'+color+'"><small>'+escape(course)+'</small>'
   if(!q){
    open(top+`<h3>${total-missed.length} из ${total} верно</h3>`+
-    (missed.length?`<p>Повтори эти темы</p>${missed.map(q=>`<a class="choice" href="#read/${q.lesson.id}">${escape(q.lesson.title)} ↗</a>`).join('')}<button class="main" id="again">Повторить ошибки</button>`:'<p>Все ответы верны. Можно перейти к практике.</p><button class="main" data-do="close">Готово</button>')+'<button class="btn" id="fresh">Новый тест</button></div>')
+    (missed.length?`<p>Повтори эти темы</p>${missed.map(q=>`<a class="choice" href="#read/${q.lesson.id}?question=${q.lesson.tasks.findIndex(t=>t.q===q.q)}">${escape(q.lesson.title)} ↗</a>`).join('')}<button class="main" id="again">Повторить ошибки</button>`:'<p>Все ответы верны. Можно перейти к практике.</p><button class="main" data-do="close">Готово</button>')+'<button class="btn" id="fresh">Новый тест</button></div>')
    indicate()
    find('#fresh').onclick=()=>{questions=pool.slice(0,5);picks=[];at=0;missed=[];remember();draw()}
    if(missed.length)find('#again').onclick=()=>{questions=shuffled(missed);picks=[];at=0;missed=[];remember();draw()}

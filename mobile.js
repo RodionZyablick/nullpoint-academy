@@ -1,5 +1,10 @@
 // Guest answers stay in this tab. Account answers are saved separately per question.
 const answers = new Map()
+export function responses(client,id,row){
+  const stored=answers.get((client?.uid||'guest')+':'+id)||[]
+  if(!client?.progress)return stored
+  return [0,1,2].map(i=>{try{return JSON.parse(row['a'+i])}catch{return stored[i]}})
+}
 const $ = selector => document.querySelector(selector)
 const listIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg>'
 
@@ -137,7 +142,7 @@ export function lessonControls({id,client,record,uid,passed,total,open,head,icon
   const sections=[
     ['Начало урока','h1'],['Пример','.block'],['Как это работает','h2'],['Код',':scope > pre'],
     ['Разбор по шагам','ol'],['Материал по теме','.topicLink'],['Проверка знаний','.quiz'],
-    ['Моя заметка','.memoEditor'],['Завершение','#finish']
+    ['Практика кода','.codeFromLesson'],['Моя заметка','.memoEditor'],['Завершение','#finish']
   ].map(([name,selector])=>[name,root.querySelector(selector)]).filter(([,el])=>el)
   contents.onclick=()=>{
     const current=sections.reduce((value,[,el],i)=>el.getBoundingClientRect().top<140?i:value,0)

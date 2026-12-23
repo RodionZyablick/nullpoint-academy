@@ -1,3 +1,7 @@
+import {incident,incidentLink} from '../incident.js'
+import {pathView,studioView,unitOf,suggested,studioCard} from '../studio.js'
+import {courses} from '../challenges.js'
+import {responses} from '../mobile.js'
 import {workshops} from "../workshops.js"
 import {courseControls, lessonControls} from '../mobile.js';
 import {createNotes, savedView} from '../notebook.js';
@@ -895,7 +899,7 @@ function Pe() {
     (A(`#find`).innerHTML = I(10)),
     (A(`#access`).innerHTML = I(18) + (Z?.uid ? `Профиль` : Z?.login ? `Войти` : `Профиль`)));
 }
-let library,lessonStop,endControls;
+let library,lessonStop,endControls,stopStudio;
 const flushStudy=()=>window.dispatchEvent(new Event('np-flush'))
 addEventListener('beforeunload',event=>{
   if(Z?.progress)flushStudy()
@@ -909,7 +913,7 @@ for(const ev of ['np-sync','online','offline'])addEventListener(ev,paintSync)
 addEventListener('np-progress',()=>{
  if(!library||!Z?.progress)return
  library.receive()
- if(document.querySelector('dialog[open],.folio,article.reader,.workshopOpen'))return
+ if(document.querySelector('dialog[open],.folio,article.reader,.workshopOpen,.studio'))return
  const top=scrollY
  if(document.querySelector('.campus')){V?.();de();He();paintSync();window.scrollTo(0,top)}
  else if(document.querySelector('.shelf')&&!A('#shelfquery')?.value&&A('[data-lang=all].on')){library.shelf();window.scrollTo(0,top)}
@@ -1027,8 +1031,8 @@ function He() {
   const duration=Math.floor(mins/60)+' ч'+(mins%60?' '+mins%60+' мин':'')
   const plural=new Intl.PluralRules('ru').select(o.length);
   const readingId = d.extra ? c.find(item=>!item.extra).id : d.id;
-  ((j.innerHTML = `<div class="campus"><div class="rail"><h3>Направления</h3>${Ae()}<a class="bookshelf" href="#books/${L}">${I(8)}Книжная полка</a></div><div class="desk">${library.historyCard(true)}<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${I(L)} ${o.length} ${plural==='one'?'урок':plural==='few'?'урока':'уроков'} · ${duration}</div><h1>${r}</h1><p>${a}</p><div class="courseProgress"><div class="courseTrack" aria-hidden="true"><span style="width:${100*l/o.length}%"></span></div><small>${l} из ${o.length}</small></div><div class="actions"><a class="main" href="#read/${d.id}">${I(12)}${l === o.length ? `Повторить` : l || u ? `Продолжить` : `Начать курс`}</a><a class="btn" href="#sim/${L}">${I(7)}Тренажёр</a></div></div></section>
-<div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a>${library.topicCard(readingId,true)}</div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
+  ((j.innerHTML = `<div class="campus"><div class="rail"><h3>Направления</h3>${Ae()}<a class="bookshelf" href="#books/${L}">${I(8)}Книжная полка</a></div><div class="desk">${library.historyCard(true)}<section class="hero"><canvas aria-hidden="true"></canvas><div class="copy"><div class="eyebrow">${I(L)} ${o.length} ${plural==='one'?'урок':plural==='few'?'урока':'уроков'} · ${duration}</div><h1>${r}</h1><p>${a}</p><div class="courseProgress"><div class="courseTrack" aria-hidden="true"><span style="width:${100*l/o.length}%"></span></div><small>${l} из ${o.length}</small></div><div class="actions"><a class="main" href="#read/${d.id}">${I(12)}${l === o.length ? `Повторить` : l || u ? `Продолжить` : `Начать курс`}</a><a class="btn" href="#path/${L}">${I(16)}План курса</a></div></div></section>
+<div class="pulse"><button data-do="quick">${I(12)}<span><b>Мини-тест</b><small>5 вопросов по теме</small></span></button><a href="#labs/${L}">${I(7)}<span><b>Лаборатории</b><small>Практика в браузере</small></span></a><a href="#studio/${L}/${suggested(Z,L)}">${I(2)}<span><b>Писать код</b><small>Python и SQL</small></span></a></div><div id="extras"></div><div class="split"><section><div class="titlebar"><h2>Мой маршрут<span class="counter">${f.length}</span></h2><button class="pill" data-do="filter">${I(16)}${[`Все уроки`, `Осталось`, `Пройдено`, `Разборы`][B]}</button></div>${Ve(f, c, d)}</section>
 <aside><div class="panel"><div class="row"><h3>Мой прогресс</h3><b class="accent big">${Math.floor((100 * l) / o.length)}%</b></div><div class="progress"><div style="width:${(100 * l) / o.length}%"></div></div><small>Пройдено ${l} из ${o.length} уроков</small></div>
 <div class="panel readnow"><h3>К текущему уроку</h3>${library.topicCard(readingId)}<a class="btn" href="#books/${L}">Все книги</a></div><div class="panel"><h3>По теме курса</h3><a href="#labs/${L}">${I(7)}Практические задания</a><a href="#docs/${L}">${I(8)}TL;DR · Термины</a><a href="#docs/${L}?sources">${I(16)}Документация</a><a href="${P}lab/${s}">${I(3)}${xe[s]}</a></div>
 <div class="panel"><h3>Личный кабинет</h3><p class="hint">${linked() ? `<span data-sync></span>` : v() + ` XP · Уровень ` + n() + ` · ` + (t.data.polar?.choices.length || 0) + `/5 смен`}</p><button class="main" data-do="account">Мой профиль</button><a class="quiet" href="${P}home">Классическая версия</a></div>
@@ -1061,7 +1065,7 @@ function We() {
     e(location.hash.endsWith(`?sources`)));
 }
 function Ge() {
-  j.innerHTML = `<h1>Практика</h1><div id="extras"></div><p class="pad">Выбери тренажёр. Все задания работают в браузере.</p><div class="grid">${be.map(([e, t], n) => `<a class="lab" style="--accent:${k[n][2]}" href="#sim/${n}"><span class="tile" style="color:${k[n][2]}">${I(n)}</span><h3>${e}</h3><p>${t}</p></a>`).join(``)}</div><div class="titlebar" style="margin-top:32px"><h2>Лаборатории NULLPOINT</h2></div><div class="group">${xe.map((e, t) => `<a class="btn" href="${P}lab/${t}">${e}</a>`).join(``)}<a class="btn" href="${P}project">Итоговый проект</a></div>`;
+  j.innerHTML = `<h1>Практика</h1>${studioCard(Z,L,I)}${incidentLink(Z,L)}<div id="extras"></div><p class="pad">Выбери тренажёр. Все задания работают в браузере.</p><div class="grid">${be.map(([e, t], n) => `<a class="lab" style="--accent:${k[n][2]}" href="#sim/${n}"><span class="tile" style="color:${k[n][2]}">${I(n)}</span><h3>${e}</h3><p>${t}</p></a>`).join(``)}</div><div class="titlebar" style="margin-top:32px"><h2>Лаборатории NULLPOINT</h2></div><div class="group">${xe.map((e, t) => `<a class="btn" href="${P}lab/${t}">${e}</a>`).join(``)}<a class="btn" href="${P}project">Итоговый проект</a></div>`;
   workshops({root:A("#extras"),track:L,tracks:k,client:Z,esc:F})
 }
 function Ke() {
@@ -1239,6 +1243,7 @@ function Ze(e) {
 <div class="meta">Урок ${i + 1} из ${n.length} · ${t.min} мин</div><h1>${F(t.title)}</h1><p class="lead">${F(t.goal)}</p><div id="extras"></div><p>${F(t.plain)}</p>${t.analogy ? `<div class="block"><b>Пример</b><p>` + F(t.analogy) + `</p></div>` : ``}<h2>Как это работает</h2><p>${F(t.tech)}</p>
 ${t.code ? `<pre>` + F(t.code) + `</pre>` : ``}<h2>Разбор по шагам</h2><ol>${t.steps.map(([e, t]) => `<li><b>` + F(e) + `</b>. ` + F(t) + `</li>`).join(``)}</ol>
 ${library.topicCard(e)}<div class="panel quiz"><h3>Проверь себя</h3>${t.tasks.map((e, t) => `<form class="question" data-index="${t}"><b>${F(e.q)}</b>${e.choices.length ? e.choices.map((e) => `<button class="choice" type="submit">${F(e)}</button>`).join(``) : `<input name="answer" placeholder="Твой ответ" required aria-label="Твой ответ"><button class="btn">Проверить</button>`}<div class="result" role="status"></div></form>`).join(``)}</div>
+${t.extra?'':`<a href="#studio/${L}/${unitOf(L,e)}" class="codeFromLesson">${I(2)}<div><small>Задача · ${courses[L][unitOf(L,e)].lang==='py'?'Python':'SQL'}</small><strong>${F(courses[L][unitOf(L,e)].title)}</strong></div><span>→</span></a>`}
 ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do="account">Подключить личные заметки</button>'}
 <div class="actions pad"><button id="finish" class="main">${I(13)}${G(e) ? `Пройдено` : `Завершить урок`}</button><a class="btn" href="${a === void 0 ? `#track/` + L : `#read/` + a}">${a === void 0 ? `К программе` : `Следующий урок`}</a><a class="btn" href="#sim/${L}">Тренажёр</a></div>${t.extra ? `` : `<a class="quiet" href="` + P + `lesson/` + e + `">Урок в классической версии</a>`}</article>`;
   let s = (e) =>
@@ -1275,7 +1280,11 @@ ${Z?.write?'<section class="memoEditor"></section>':'<button class="btn" data-do
     }),
     G(e) || Q(e, `visit`, !0));
   endControls=lessonControls({id:e,client:Z,record:W(e),uid:Z?.uid,passed:o,total:t.tasks.length,open:K,head:q,icon:I,getFont:()=>H,setFont:Ee})
-  if(notes && location.hash.endsWith('?memo')) {
+  const jumpToQuestion=location.hash.match(/\?question=(\d+)$/)
+  if(jumpToQuestion){
+    const target=j.querySelectorAll('form.question')[+jumpToQuestion[1]]
+    requestAnimationFrame(()=>{if(target?.isConnected)target.scrollIntoView({block:'center'})})
+  }else if(notes && location.hash.endsWith('?memo')) {
     const memo=A('.memoEditor')
     requestAnimationFrame(()=>{if(memo.isConnected)memo.scrollIntoView({block:'center'})})
   } else if(!G(e)) trackPosition(e)
@@ -1309,7 +1318,7 @@ async function Q(e, t, n) {
   return !0;
 }
 function $() {
-  notes?.detach();library.close();lessonStop?.();endControls?.();endControls=null;lessonStop=null;V?.();V=null;de();M.close();
+  stopStudio?.();stopStudio=null;notes?.detach();library.close();lessonStop?.();endControls?.();endControls=null;lessonStop=null;V?.();V=null;de();M.close();
   let [e, t] = location.hash.slice(1).split(`?`)[0].split(`/`),
     n = Number(t) || 0;
   if(!e && !t){const chosen=Ce("np.track");if(Number.isInteger(chosen)&&k[chosen])n=chosen}
@@ -1330,12 +1339,18 @@ function $() {
           ? 2
           : e === `saved`
             ? 3
-            : +!![`labs`, `sim`].includes(e)),
+            : +!![`labs`, `sim`, `studio`, `shift`].includes(e)),
       library.select(L),document.body.dataset.route=e||'track',document.body.dataset.track=L,
       Pe(),
       e === `read` && C[n])
     )
       Ze(n);
+    else if(e==='shift')incident({root:j,track:L,tracks:k,client:Z,lessons:C,esc:F})
+    else if(e==='path')pathView({root:j,track:L,tracks:k,lessons:C,get:W,done:G,esc:F,client:Z,icon:I,answers:(id,row)=>responses(Z,id,row)})
+    else if(e==='studio'){
+      const step=Number(location.hash.split('/')[2])
+      stopStudio=studioView({root:j,track:L,index:Number.isInteger(step)&&courses[L][step]?step:suggested(Z,L),tracks:k,lessons:C,done:G,esc:F,client:Z,icon:I,toast:U})
+    }
     else if (e === `sim`) Ke();
     else if (e === `book`) {
       let [, , e, t] = location.hash.split('?')[0].split(`/`);

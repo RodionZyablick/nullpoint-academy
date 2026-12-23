@@ -1,0 +1,164 @@
+.journey,.studio{width:100%;max-width:1120px;margin:0 auto 42px;line-height:1.55}
+.journey{max-width:820px}
+.journey h1,.studio h1{margin:14px 0 18px;line-height:1.13;letter-spacing:-.04em}
+.studio h1{font-size:clamp(27px,3.2vw,40px)}
+.trail{color:var(--a);display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700}
+.unitTabs,.trackTabs,.studioHeader,.scorePair,.nextUnit,.unitLesson,.unit summary,.unit summary>span,.editorTitle,.editorTitle b,.runRow,.storeCode,.codeFromLesson,.codeLaunch,.codeLaunch a,.testMarks{display:flex;align-items:center;gap:12px}
+.studioHeader,.scorePair,.nextUnit,.editorTitle,.storeCode,.codeLaunch{justify-content:space-between}
+.studioHeader{margin-bottom:24px}
+.unitTabs,.trackTabs{gap:6px}
+.trackTabs{flex-wrap:wrap}
+.trackTabs a,.unitTabs a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--sub);border:1px solid var(--line);border-radius:11px;font-weight:650;padding:8px 12px}
+.trackTabs svg,.editorTitle svg{width:18px;height:18px}
+.unitTabs a[aria-current],.trackTabs a[aria-current],.unitTabs a:hover,.trackTabs a:hover{color:var(--a);border-color:color-mix(in srgb,var(--a) 54%,var(--line));background:var(--t)}
+.unitTabs a{width:44px}
+.overview,.unit,.fixList,.codeLaunch,.codeFromLesson,.editorPanel,.sampleData{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.overview,.codeLaunch,.codeFromLesson{background:linear-gradient(112deg,var(--t),transparent 78%),var(--card);border-color:var(--edge);padding:20px;margin:18px 0}
+.scorePair{color:var(--sub);font-size:15px}
+.scorePair b{font-size:22px;color:var(--a)}
+.milestones{display:flex;gap:5px;margin:12px 0 18px}
+.milestones i,.milestones u{display:block;height:5px;border-radius:5px;background:#ffffff16}
+.milestones i{flex:1}
+.milestones u{background:var(--a)}
+.nextUnit{padding-top:14px;border-top:1px solid var(--line)}
+.nextUnit svg,.codeFromLesson svg,.codeLaunch svg{width:28px;height:28px;color:var(--a);flex:none}
+.nextUnit small,.unit summary small,.codeLaunch small,.codeFromLesson small,.fixList small,.brief small,#checks small,.unitBook span{display:block;font-size:13px;line-height:1.5;color:var(--sub);font-weight:550;margin-bottom:4px}
+.unit summary small{margin:3px 0 0}
+.nextUnit small,.brief small.eyebrow,.unitBook,.codeLaunch small,.codeFromLesson small{color:var(--a)}
+.unit,.fixList{margin:12px 0}
+.unit summary,.fixList summary,.hintCode summary,.whyCode summary{font-weight:700;cursor:pointer;min-height:46px}
+.unit summary,.fixList summary{padding:18px;list-style:none}
+.unit summary>span:nth-child(2){display:block;flex:1}
+.unit summary::-webkit-details-marker,.fixList summary::-webkit-details-marker{display:none}
+.unit summary:after,.fixList summary:after{content:"+";font-size:22px;color:var(--sub);float:right}
+.unit[open] summary:after,.fixList[open] summary:after{content:"−"}
+.unit[open]{border-color:var(--edge)}
+.uNo{color:var(--a);background:var(--t);border-radius:12px;height:42px;width:42px;justify-content:center;flex:none}
+.unitBody,.fixList{padding:0 20px 20px}
+.unitBody p,.brief p,.hintCode p{color:#c7d4e1;line-height:1.65;margin:0 0 12px}
+.unitLesson,.unitBook,.fixList a{min-height:48px;border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+.unitLesson small{margin-left:auto;white-space:nowrap;color:var(--sub)}
+.unitLesson span,.editorTitle b{color:var(--a)}
+.unitBook,.fixList a{display:block;font-weight:650}
+.fixList{border-color:#e7b28252}
+.fixList summary{color:#ffc48a;padding:16px 0}
+.unitBody .main{width:100%;margin-top:5px}
+.journey .group{margin-top:20px;flex-wrap:wrap}
+.codeLaunch{padding:0 18px}
+.codeLaunch a{min-height:72px;padding:14px 0}
+.codeLaunch a:first-child{flex:1}
+.codeLaunch a:last-child{font-size:14px;font-weight:700;color:var(--a)}
+.codeFromLesson{scroll-margin-top:80px}
+.codeFromLesson span,.codeLaunch strong{color:var(--a);margin-left:auto;font-size:22px}
+.studioGrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:clamp(20px,4vw,58px)}
+.studioGrid>*{min-width:0}
+.studio .brief small.eyebrow{font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.whyCode,.hintCode{margin:6px 0}
+.whyCode summary,.hintCode summary{padding:11px 0;color:var(--a)}
+.whyCode .unitBook{margin:12px 0}
+.studio code,.studio pre,.studio textarea,.dataScroll{font:15px/1.6 "Cascadia Code",Consolas,monospace}
+.studio code,.schema{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio pre,.schema{margin:10px 0;padding:12px 14px;border-radius:10px;background:#080e15;white-space:pre-wrap;overflow-wrap:anywhere;color:#d1e1f3}
+.sampleData{padding:14px 18px;margin:8px 0 16px;overflow:hidden}
+.sampleData small:not(:first-child){margin-top:11px}
+.sampleData small{color:var(--sub)}
+.sampleData code:last-child{color:#8ee6c3}
+.dataScroll{overflow-x:auto;max-width:100%;font-size:14px}
+.dataScroll table{border-collapse:collapse;min-width:100%}
+.dataScroll td{padding:6px 12px;text-align:left;border:1px solid var(--line);white-space:nowrap}
+.editorPanel{overflow:hidden;background:#090f18}
+.editorPanel:focus-within{border-color:var(--a)}
+.editorTitle{background:#121b28;padding:2px 16px;font-size:15px;border-bottom:1px solid var(--line)}
+.editorTitle button,.storeCode button{font-weight:650;min-height:44px;color:var(--sub);font-size:14px}
+.studio #sourceCode{width:100%;display:block;border:none;outline:none;resize:vertical;margin:0;min-height:130px;color:#ecf4ff;padding:16px;border-radius:0;background:transparent;line-height:1.65;font-size:16px;tab-size:4;caret-color:var(--a);white-space:pre;overflow:auto;text-wrap:nowrap;scroll-margin-top:12px}
+.symbols{display:flex;gap:6px;overflow-x:auto;background:#0d1420;padding:7px;scrollbar-width:thin}
+.symbols button{min-width:39px;min-height:40px;flex:none;border:1px solid #263342;border-radius:9px;padding:6px 10px;background:#131e2c;font:15px monospace}
+.runRow{margin:12px 0}
+.runRow button{min-height:48px}
+.runRow .main{flex:1}
+.studio [hidden]{display:none!important}
+.studio button:disabled{opacity:.55}
+.storeCode button{color:var(--a);flex:none}
+.storeCode small{font-size:13px;text-align:right;color:var(--sub)}
+.policy{font-size:13px;line-height:1.55;display:block;color:var(--sub);margin:0 0 14px}
+.hintCode{border-top:1px solid var(--line)}
+.hintCode summary{color:#d7e2ee}
+#checks:not(:empty){background:#101a26;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0;overflow-wrap:anywhere}
+#checks .sampleData{padding:0;background:transparent;border:0}
+#checks[data-kind=good] b,.testMarks .ok{color:#81efc1}
+#checks[data-kind=bad] b,.testMarks .wrong{color:#ffb394}
+.testMarks{margin:12px 0;font:14px monospace}
+.testMarks span{padding:7px 10px;background:#080e17;border-radius:7px}
+.studio button:active,.journey a:active{transform:scale(.98)}
+@media(max-width:780px){
+ .studioGrid{display:block}
+ .studioHeader{margin-bottom:15px}
+ .unitTabs a{width:40px;padding:4px;font-size:13px;min-height:42px}
+ .unitTabs{gap:4px}
+ .studioHeader .trail{font-size:14px}
+ .unit summary{padding:15px 12px;gap:10px;font-size:15px}
+ .unit summary small,.codeLaunch small{font-size:12px}
+ .unitBody,.fixList{padding:0 15px 16px}
+ .trackTabs a{font-size:13px;padding:8px}
+ .studio h1{margin:8px 0 10px}
+ .studio .brief p{margin:0;font-size:16px}
+ .sampleData{padding:12px 14px}
+ .codeLaunch{padding:0 14px;display:block}
+ .codeLaunch a:last-child{min-height:44px;border-top:1px solid var(--line);padding:7px 0}
+ .studio .editorTitle{padding-inline:12px}
+ .studio #sourceCode{padding:14px 11px}
+ .studio .runRow{gap:8px}
+ .runRow button{padding-inline:10px}
+ .journey .scorePair{font-size:14px}
+ .studio .symbols button{min-height:42px}
+ .journey .overview{padding:16px}
+}
+@media(max-width:375px){
+ .unitTabs a{width:35px}
+ .studioHeader{gap:4px}
+ .trackTabs svg{display:none}
+ .unit summary:after{font-size:18px}
+ .hero .actions .btn svg{display:none}
+}
+@media(max-width:780px){
+ body[data-route=studio] nav{display:none}
+ body[data-route=studio]{padding-bottom:env(safe-area-inset-bottom)}
+ .studio .runRow{position:sticky;bottom:0;z-index:3;padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:0;background:#0b0f15}
+ .studio .brief .sampleData{margin:2px 0 12px}
+ .studio .brief .schema{font-size:14px}
+ .studio #sourceCode{min-height:108px}
+ .studio .brief .eyebrow{margin:0}
+ .studio .studioHeader{margin-bottom:10px}
+ .studio .brief .whyCode{margin:2px 0}
+ .studio .hintCode summary{font-size:16px}
+ .studio #checks{scroll-margin-bottom:110px}
+}
+.incidentLink{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;max-width:820px;padding:19px 20px;border-radius:18px;background:linear-gradient(110deg,#162532,#10161f);border:1px solid var(--line);margin:16px 0;line-height:1.5}
+.incidentLink small{display:block;color:var(--sub);font-size:14px}
+.incidentLink span{color:var(--a);font-size:14px;font-weight:700}
+.shift{max-width:730px;margin:0 auto 55px;font-size:17px;line-height:1.6}
+.shift h1{font-size:clamp(27px,4vw,40px);line-height:1.15;margin:8px 0 16px}
+.shift h3{margin:24px 0 12px;font-size:19px;line-height:1.45}
+.shift p{color:#c4d1df;font-size:16px;margin:8px 0 18px;line-height:1.65}
+.shift small{color:var(--a);font-size:14px}
+.shift .studioHeader small{color:var(--sub);font-size:13px}
+.shiftLine{display:flex;gap:6px;margin:12px 0 22px}
+.shiftLine span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.shiftLine .stepHere{background:var(--a)}
+.shiftLine .mistake{background:#ef9f62}
+.shiftLine .correct{background:#69ddb9}
+.shift .choice{font-size:16px;line-height:1.55;padding:14px 16px;white-space:normal}
+.shift .choice:disabled{opacity:.8}
+.shift .decision{padding:20px;background:var(--card);border:1px solid var(--edge);border-radius:16px;margin:16px 0}
+.shift .decision b{color:var(--a)}
+.delayGraph{border:1px solid var(--line);border-radius:16px;margin:0 0 18px;background:#0e1924;padding:16px;color:var(--a)}
+.delayGraph figcaption{font-size:14px;display:flex;justify-content:space-between;color:#d2e2ee}
+.delayGraph svg{width:100%;height:auto;display:block;margin-top:10px;max-height:180px}
+.shift .dataScroll td{padding:8px 10px}
+.shift .dataScroll tr:first-child,.sampleData .dataScroll:first-of-type tr:first-child{color:var(--a)}
+.shift pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px}
+@media(max-width:600px){
+ .incidentLink{display:grid;gap:6px;padding:14px 16px}
+ .shift .dataScroll td{font-size:13px;padding-inline:6px}
+ .shift{font-size:16px}
+}

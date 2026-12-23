@@ -1,3 +1,4 @@
+import {resumeCode} from './studio.js'
 import {editions,outlines,mountPDF} from './editions.js'
 import {topicFor} from './topics.js'
 import {books} from './books.js'
@@ -48,9 +49,13 @@ const toc=(i,j)=>catalogue[i]?.[j]?.[0]||books[i][5][j]?.[0]||'Читать'
 function historyCard(withLessons=false){
  const indices=Object.keys(lastPlace).map(Number).filter(i=>catalogue[i]?.[lastPlace[i].j])
  const latest=indices.sort((a,b)=>lastPlace[b].time-lastPlace[a].time)[0]
- const lesson=withLessons&&courses.filter(l=>!done(l.id)&&get(l.id).touched).sort((a,b)=>get(b.id).touched-get(a.id).touched)[0]
+ const lesson=withLessons&&courses.filter(l=>!done(l.id)&&get(l.id).touched&&(!(get(l.id).a4||get(l.id).a3)||get(l.id).paragraph!==undefined||get(l.id).a0)).sort((a,b)=>get(b.id).touched-get(a.id).touched)[0]
  const place=lastPlace[latest]
+ const exercise=withLessons&&resumeCode(client)
  const quick=withLessons&&Object.entries(client?.sessions||{}).filter(([key,r])=>key[0]==='q'&&Array.isArray(r.value?.ids)&&Number.isInteger(r.value?.at)&&r.value.at<r.value.ids.length).sort((a,b)=>b[1].time-a[1].time)[0]
+ if(exercise&&exercise.time>=Math.max(place?.time||0,quick?.[1]?.time||0,lesson?get(lesson.id).touched-1500:0)){
+   return `<a class="readingNow resumeLesson" href="${exercise.href}"><span class="tile">${ic(2)}</span><div><small>Продолжить задачу · ${exercise.lang}</small><h3>${esc(exercise.title)}</h3></div>${ic(12)}</a>`
+ }
  if(quick&&quick[1].time>Math.max(place?.time||0,lesson?get(lesson.id).touched:0)){
    const n=+quick[0][1],q=quick[1].value
    return `<button class="readingNow resumeTest" data-resume-test="${n}"><span class="tile">${ic(n)}</span><div><small>Продолжить мини-тест</small><h3>Вопрос ${esc(q.at+1)} из ${q.ids.length}</h3></div>${ic(12)}</button>`
@@ -375,5 +380,5 @@ function pins(){
  })
 }
 libraryState()
-return {close,receive,pins,search,historyCard,shelf,book,bookLink,toc,nextChapter,topicCard,showTopic,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.flat().length]}
+return {close,receive,pins,search,historyCard,shelf,book,bookLink,toc,nextChapter,topicCard,showTopic,select:n=>active=n,counts:()=>[Object.values(marks).filter(Boolean).length,catalogue.slice(0,6).flat().length+Object.keys(editions).length]}
 }
