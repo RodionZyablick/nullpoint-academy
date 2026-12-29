@@ -1,0 +1,216 @@
+<h2 id="b-ссылочные-зацикливания-могут-приводить-к-утечке-памяти">Ссылочные зацикливания могут приводить к утечке памяти</h2>
+<p>Гарантии безопасности памяти в Rust затрудняют, но не делают невозможным случайное выделение памяти, которое никогда не очищается (известное как <em>утечка памяти</em> ). Полное предотвращение утечек памяти не является одной из гарантий Rust, а это означает, что утечки памяти безопасны в Rust. Мы видим, что Rust допускает утечку памяти с помощью <code>Rc&lt;T&gt;</code> и <code>RefCell&lt;T&gt;</code>: можно создавать ссылки, в которых элементы ссылаются друг на друга в цикле. Это создаёт утечки памяти, потому что счётчик ссылок каждого элемента в цикле никогда не достигнет 0, а значения никогда не будут удалены.</p>
+<h3 id="b-создание-ссылочного-зацикливания">Создание ссылочного зацикливания</h3>
+<p>Давайте посмотрим, как может произойти ситуация ссылочного зацикливания и как её предотвратить, начиная с определения перечисления <code>List</code> и метода <code>tail</code> в листинге 15-25:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>use crate::List::{Cons, Nil};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+#[derive(Debug)]
+enum List {
+    Cons(i32, RefCell&lt;Rc&lt;List&gt;&gt;),
+    Nil,
+}
+
+impl List {
+    fn tail(&amp;self) -&gt; Option&lt;&amp;RefCell&lt;Rc&lt;List&gt;&gt;&gt; {
+        match self {
+            Cons(_, item) =&gt; Some(item),
+            Nil =&gt; None,
+        }
+    }
+}
+
+fn main() {}
+</code></pre>
+<p class="caption">Листинг 15-25: Объявление cons list, который содержит <code>RefCell&lt;T&gt;</code>, чтобы мы могли изменять то, на что ссылается экземпляр <code>Cons</code></p>
+<p>Мы используем другую вариацию определения <code>List</code> из листинга 15-5. Второй элемент в  варианте <code>Cons</code> теперь <code>RefCell&lt;Rc&lt;List&gt;&gt;</code>, что означает, что вместо возможности менять значение <code>i32</code>, как мы делали в листинге 15-24, мы хотим менять значение <code>List</code>, на которое указывает вариант <code>Cons</code>. Мы также добавляем метод <code>tail</code>, чтобы нам было удобно обращаться ко второму элементу, если у нас есть вариант <code>Cons</code>.</p>
+<p>В листинге 15-26 мы добавляем <code>main</code> функцию, которая использует определения листинга 15-25. Этот код создаёт список в переменной <code>a</code> и список <code>b</code>, который указывает на список <code>a</code>. Затем он изменяет список внутри <code>a</code> так, чтобы он указывал на <code>b</code>, создавая ссылочное зацикливание. В коде есть  инструкции <code>println!</code>, чтобы показать значения счётчиков ссылок в различных точках этого процесса.</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>fn main() {
+    let a = Rc::new(Cons(5, RefCell::new(Rc::new(Nil))));
+
+    println!("a initial rc count = {}", Rc::strong_count(&amp;a));
+    println!("a next item = {:?}", a.tail());
+
+    let b = Rc::new(Cons(10, RefCell::new(Rc::clone(&amp;a))));
+
+    println!("a rc count after b creation = {}", Rc::strong_count(&amp;a));
+    println!("b initial rc count = {}", Rc::strong_count(&amp;b));
+    println!("b next item = {:?}", b.tail());
+
+    if let Some(link) = a.tail() {
+        *link.borrow_mut() = Rc::clone(&amp;b);
+    }
+
+    println!("b rc count after changing a = {}", Rc::strong_count(&amp;b));
+    println!("a rc count after changing a = {}", Rc::strong_count(&amp;a));
+
+    // Uncomment the next line to see that we have a cycle;
+    // it will overflow the stack.
+    // println!("a next item = {:?}", a.tail());
+}
+</code></pre>
+<p class="caption">Листинг 15-26: Создание ссылочного цикла из двух значений <code>List</code>, указывающих друг на друга</p>
+<p>Мы создаём экземпляр <code>Rc&lt;List&gt;</code> содержащий значение <code>List</code> в переменной <code>a</code> с начальным списком <code>5, Nil</code>. Затем мы создаём экземпляр <code>Rc&lt;List&gt;</code> содержащий другое значение <code>List</code> в переменной <code>b</code>, которое содержит значение 10 и указывает на список в <code>a</code>.</p>
+<p>Мы меняем <code>a</code> так, чтобы он указывал на <code>b</code> вместо <code>Nil</code>, создавая зацикленность. Мы делаем это с помощью метода <code>tail</code>, чтобы получить ссылку на <code>RefCell&lt;Rc&lt;List&gt;&gt;</code> из переменной <code>a</code>, которую мы помещаем в переменную <code>link</code>. Затем мы используем метод <code>borrow_mut</code> из типа <code>RefCell&lt;Rc&lt;List&gt;&gt;</code>, чтобы изменить внутреннее значение типа <code>Rc&lt;List&gt;</code>, содержащего начальное значение <code>Nil</code> на значение типа <code>Rc&lt;List&gt;</code> взятое из переменной <code>b</code>.</p>
+<p>Когда мы запускаем этот код, оставив последний <code>println!</code> закомментированным в данный момент, мы получим вывод:</p>
+<pre><code>$ cargo run
+   Compiling cons-list v0.1.0 (file:///projects/cons-list)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running `target/debug/cons-list`
+a initial rc count = 1
+a next item = Some(RefCell { value: Nil })
+a rc count after b creation = 2
+b initial rc count = 1
+b next item = Some(RefCell { value: Cons(5, RefCell { value: Nil }) })
+b rc count after changing a = 2
+a rc count after changing a = 2
+</code></pre>
+<p>Количество ссылок на экземпляры <code>Rc&lt;List&gt;</code> как в <code>a</code>, так и в <code>b</code> равно 2 после того, как мы заменили список в <code>a</code> на ссылку на <code>b</code>. В конце <code>main</code> Rust уничтожает переменную <code>b</code>, что уменьшает количество ссылок на <code>Rc&lt;List&gt;</code> из <code>b</code> с 2 до 1. Память, которую <code>Rc&lt;List&gt;</code> занимает в куче, не будет освобождена в этот момент, потому что количество ссылок на неё равно 1, а не 0. Затем Rust удаляет <code>a</code>, что уменьшает количество ссылок экземпляра <code>Rc&lt;List&gt;</code> в <code>a</code> с 2 до 1. Память этого экземпляра также не может быть освобождена, поскольку другой экземпляр <code>Rc&lt;List&gt;</code> по-прежнему ссылается на него. Таким образом, память, выделенная для списка не будет освобождена никогда. Чтобы наглядно представить этот цикл ссылок, мы создали диаграмму на рисунке 15-4.</p>
+<img src="./library/rust/img/trpl15-04.svg" alt="Reference cycle of lists" loading="lazy" />
+<p class="caption">Рисунок 15-4: Ссылочный цикл списков <code>a</code> и <code>b</code>, указывающих друг на друга</p>
+<p>Если вы удалите последний комментарий с <code>println!</code> и запустите программу, Rust будет пытаться печатать зацикленность в <code>a</code>, указывающей на <code>b</code>, указывающей на <code>a</code> и так далее, пока не переполниться стек.</p>
+<p>По сравнению с реальной программой, последствия создания цикла ссылок в этом примере не так страшны: сразу после создания цикла ссылок программа завершается. Однако если более сложная программа выделит много памяти в цикле и будет удерживать её в течение длительного времени, программа будет потреблять больше памяти, чем ей нужно, и может перенапрячь систему, что приведёт к исчерпанию доступной памяти.</p>
+<p>Вызвать образование ссылочной зацикленности не просто, но и не невозможно. Если у вас есть значения <code>RefCell&lt;T&gt;</code> которые содержат значения <code>Rc&lt;T&gt;</code> или аналогичные вложенные комбинации типов с внутренней изменчивостью и подсчётом ссылок, вы должны убедиться, что вы не создаёте зацикленность; Вы не можете полагаться на то, что Rust их обнаружит. Создание ссылочной зацикленности являлось бы логической ошибкой в программе, для которой вы должны использовать автоматические тесты, проверку кода и другие практики разработки программного обеспечения для её минимизации.</p>
+<p>Другое решение для избежания ссылочной зацикленности - это реорганизация ваших структур данных, чтобы некоторые ссылки выражали владение, а другие - отсутствие владения. В результате можно иметь циклы, построенные на некоторых отношениях владения и некоторые не основанные на отношениях владения, тогда только отношения владения влияют на то, можно ли удалить значение. В листинге 15-25 мы всегда хотим, чтобы варианты <code>Cons</code> владели своим списком, поэтому реорганизация структуры данных невозможна. Давайте рассмотрим пример с использованием графов, состоящих из родительских и дочерних узлов, чтобы увидеть, когда отношения владения не являются подходящим способом предотвращения ссылочной зацикленности.</p>
+<h3 id="b-предотвращение-ссылочной-зацикленности-замена-умного-указателя-rc-на-weak">Предотвращение ссылочной зацикленности: замена умного указателя <code>Rc&lt;T&gt;</code> на <code>Weak&lt;T&gt;</code></h3>
+<p>До сих пор мы демонстрировали, что вызов <code>Rc::clone</code> увеличивает <code>strong_count</code> экземпляра <code>Rc&lt;T&gt;</code>, а экземпляр <code>Rc&lt;T&gt;</code> удаляется, только если его <code>strong_count</code> равен 0. Вы также можете создать <em>слабую ссылку</em> на значение внутри экземпляра <code>Rc&lt;T&gt;</code>, вызвав <code>Rc::downgrade</code> и передав ссылку на <code>Rc&lt;T&gt;</code>. Сильные ссылки - это то с помощью чего вы можете поделиться владением экземпляра <code>Rc&lt;T&gt;</code>. Слабые ссылки не отражают связи владения, и их подсчёт не влияет на то, когда экземпляр <code>Rc&lt;T&gt;</code> будет очищен. Они не приведут к ссылочному циклу, потому что любой цикл, включающий несколько слабых ссылок, будет разорван, как только количество сильных ссылок для задействованных значений станет равным 0.</p>
+<p>Когда вы вызываете <code>Rc::downgrade</code>, вы получаете умный указатель типа <code>Weak&lt;T&gt;</code>. Вместо того чтобы увеличить <code>strong_count</code> в экземпляре <code>Rc&lt;T&gt;</code> на 1, вызов <code>Rc::downgrade</code> увеличивает <code>weak_count</code> на 1. Тип <code>Rc&lt;T&gt;</code> использует <code>weak_count</code> для отслеживания количества существующих ссылок <code>Weak&lt;T&gt;</code>, аналогично <code>strong_count</code>. Разница в том, что <code>weak_count</code> не должен быть равен 0, чтобы экземпляр <code>Rc&lt;T&gt;</code> мог быть удалён.</p>
+<p>Поскольку значение, на которое ссылается <code>Weak&lt;T&gt;</code> могло быть удалено, то необходимо убедиться, что это значение все ещё существует, чтобы сделать что-либо со значением на которое указывает <code>Weak&lt;T&gt;</code>. Делайте это вызывая метод <code>upgrade</code> у экземпляра типа <code>Weak&lt;T&gt;</code>, который вернёт <code>Option&lt;Rc&lt;T&gt;&gt;</code>. Вы получите результат <code>Some</code>, если значение <code>Rc&lt;T&gt;</code> ещё не было удалено и результат <code>None</code>, если значение <code>Rc&lt;T&gt;</code> было удалено. Поскольку <code>upgrade</code> возвращает тип <code>Option&lt;T&gt;</code>, Rust обеспечит обработку обоих случаев <code>Some</code> и <code>None</code> и не будет некорректного указателя.</p>
+<p>В качестве примера, вместо того чтобы использовать список чей элемент знает только о следующем элементе, мы создадим дерево, чьи элементы знают о своих дочерних элементах <em>и</em> о своих родительских элементах.</p>
+<h4 id="b-создание-древовидной-структуры-данных-node-с-дочерними-узлами">Создание древовидной структуры данных: <code>Node</code> с дочерними узлами</h4>
+<p>Для начала мы построим дерево с узлами, которые знают о своих дочерних узлах. Мы создадим структуру с именем <code>Node</code>, которая будет содержать собственное значение <code>i32</code>, а также ссылки на его дочерние значения <code>Node</code>:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>use std::cell::RefCell;
+use std::rc::Rc;
+
+#[derive(Debug)]
+struct Node {
+    value: i32,
+    children: RefCell&lt;Vec&lt;Rc&lt;Node&gt;&gt;&gt;,
+}
+</code></pre>
+<p>Мы хотим, чтобы <code>Node</code> владел своими дочерними узлами и мы хотим поделиться этим владением с переменными так, чтобы мы могли напрямую обращаться к каждому <code>Node</code> в дереве. Для этого мы определяем внутренние элементы типа <code>Vec&lt;T&gt;</code> как значения типа <code>Rc&lt;Node&gt;</code>. Мы также хотим изменять те узлы, которые являются дочерними по отношению к другому узлу, поэтому у нас есть тип <code>RefCell&lt;T&gt;</code> в поле <code>children</code> оборачивающий тип <code>Vec&lt;Rc&lt;Node&gt;&gt;</code>.</p>
+<p>Далее мы будем использовать наше определение структуры и создадим один экземпляр <code>Node</code> с именем <code>leaf</code> со значением 3 и без дочерних элементов, а другой экземпляр с именем <code>branch</code> со значением 5 и <code>leaf</code> в качестве одного из его дочерних элементов, как показано в листинге 15-27:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>fn main() {
+    let leaf = Rc::new(Node {
+        value: 3,
+        children: RefCell::new(vec![]),
+    });
+
+    let branch = Rc::new(Node {
+        value: 5,
+        children: RefCell::new(vec![Rc::clone(&amp;leaf)]),
+    });
+}
+</code></pre>
+<p class="caption">Листинг 15-27: Создание узла <code>leaf</code> без дочерних элементов и узла <code>branch</code> с <code>leaf</code> в качестве одного из дочерних элементов</p>
+<p>Мы клонируем  содержимое <code>Rc&lt;Node&gt;</code> из переменной  <code>leaf</code> и сохраняем его в переменной <code>branch</code>, что означает, что <code>Node</code> в  <code>leaf</code> теперь имеет двух владельцев: <code>leaf</code> и <code>branch</code>. Мы можем получить доступ из <code>branch</code> к <code>leaf</code> через обращение <code>branch.children</code>, но нет способа добраться из  <code>leaf</code> к <code>branch</code>. Причина в том, что <code>leaf</code> не имеет ссылки на <code>branch</code> и не знает, что они связаны. Мы хотим, чтобы <code>leaf</code> знал, что <code>branch</code> является его родителем. Мы сделаем это далее.</p>
+<h4 id="b-добавление-ссылки-от-ребёнка-к-его-родителю">Добавление ссылки от ребёнка к его родителю</h4>
+<p>Для того, чтобы дочерний узел знал о своём родительском узле нужно добавить поле <code>parent</code> в наше определение структуры <code>Node</code>. Проблема в том, чтобы решить, каким должен быть тип <code>parent</code>. Мы знаем, что он не может содержать <code>Rc&lt;T&gt;</code>, потому что это создаст ссылочную зацикленность с <code>leaf.parent</code> указывающей на <code>branch</code> и <code>branch.children</code>, указывающей на <code>leaf</code>, что приведёт к тому, что их значения <code>strong_count</code> никогда не будут равны 0.</p>
+<p>Подумаем об этих отношениях по-другому, родительский узел должен владеть своими потомками: если родительский узел удаляется, его дочерние узлы также должны быть удалены. Однако дочерний элемент не должен владеть своим родителем: если мы удаляем дочерний узел то родительский элемент все равно должен существовать. Это случай для использования слабых ссылок!</p>
+<p>Поэтому вместо <code>Rc&lt;T&gt;</code> мы сделаем так, чтобы поле <code>parent</code> использовало тип <code>Weak&lt;T&gt;</code>, а именно <code>RefCell&lt;Weak&lt;Node&gt;&gt;</code>. Теперь наше определение структуры <code>Node</code> выглядит так:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>use std::cell::RefCell;
+use std::rc::{Rc, Weak};
+
+#[derive(Debug)]
+struct Node {
+    value: i32,
+    parent: RefCell&lt;Weak&lt;Node&gt;&gt;,
+    children: RefCell&lt;Vec&lt;Rc&lt;Node&gt;&gt;&gt;,
+}
+</code></pre>
+<p>Узел сможет ссылаться на свой родительский узел, но не владеет своим родителем. В листинге 15-28 мы обновляем <code>main</code> на использование нового определения так, чтобы у узла <code>leaf</code> был бы способ ссылаться на его родительский узел <code>branch</code>:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>fn main() {
+    let leaf = Rc::new(Node {
+        value: 3,
+        parent: RefCell::new(Weak::new()),
+        children: RefCell::new(vec![]),
+    });
+
+    println!("leaf parent = {:?}", leaf.parent.borrow().upgrade());
+
+    let branch = Rc::new(Node {
+        value: 5,
+        parent: RefCell::new(Weak::new()),
+        children: RefCell::new(vec![Rc::clone(&amp;leaf)]),
+    });
+
+    *leaf.parent.borrow_mut() = Rc::downgrade(&amp;branch);
+
+    println!("leaf parent = {:?}", leaf.parent.borrow().upgrade());
+}
+</code></pre>
+<p class="caption">Листинг 15-28: Узел <code>leaf</code> со слабой ссылкой на его родительский узел <code>branch</code></p>
+<p>Создание узла <code>leaf</code> выглядит аналогично примеру из Листинга 15-27, за исключением поля <code>parent</code>: <code>leaf</code> изначально не имеет родителя, поэтому мы создаём новый, пустой экземпляр ссылки <code>Weak&lt;Node&gt;</code>.</p>
+<p>На этом этапе, когда мы пытаемся получить ссылку на родительский узел у узла <code>leaf</code> с помощью метода <code>upgrade</code>, мы получаем значение <code>None</code>. Мы видим это в выводе первой инструкции <code>println!</code>:</p>
+<pre><code>leaf parent = None
+</code></pre>
+<p>Когда мы создаём узел <code>branch</code> у него также будет новая ссылка типа <code>Weak&lt;Node&gt;</code> в поле <code>parent</code>, потому что узел <code>branch</code> не имеет своего родительского узла. У нас все ещё есть <code>leaf</code> как один из потомков узла <code>branch</code>. Когда мы получили экземпляр <code>Node</code> в переменной <code>branch</code>, мы можем изменить переменную <code>leaf</code> чтобы дать ей <code>Weak&lt;Node&gt;</code> ссылку на её родителя. Мы используем метод <code>borrow_mut</code> у типа <code>RefCell&lt;Weak&lt;Node&gt;&gt;</code> поля <code>parent</code> у <code>leaf</code>, а затем используем функцию <code>Rc::downgrade</code> для создания <code>Weak&lt;Node&gt;</code> ссылки на <code>branch</code> из <code>Rc&lt;Node&gt;</code> в <code>branch</code>.</p>
+<p>Когда мы снова напечатаем родителя <code>leaf</code> то в этот раз мы получим вариант <code>Some</code> содержащий <code>branch</code>, теперь <code>leaf</code> может получить доступ к своему родителю! Когда мы печатаем <code>leaf</code>, мы также избегаем цикла, который в конечном итоге заканчивался переполнением стека, как в листинге 15-26; ссылки типа <code>Weak&lt;Node&gt;</code>  печатаются как <code>(Weak)</code>:</p>
+<pre><code>leaf parent = Some(Node { value: 5, parent: RefCell { value: (Weak) },
+children: RefCell { value: [Node { value: 3, parent: RefCell { value: (Weak) },
+children: RefCell { value: [] } }] } })
+</code></pre>
+<p>Отсутствие бесконечного вывода означает, что этот код не создал ссылочной зацикленности. Мы также можем сказать это, посмотрев на значения, которые мы получаем при вызове <code>Rc::strong_count</code> и <code>Rc::weak_count</code>.</p>
+<h4 id="b-визуализация-изменений-в-strong-count-и-weak-count">Визуализация изменений в <code>strong_count</code> и <code>weak_count</code></h4>
+<p>Давайте посмотрим, как изменяются значения <code>strong_count</code> и <code>weak_count</code> экземпляров типа <code>Rc&lt;Node&gt;</code> с помощью создания новой внутренней области видимости и перемещая создания экземпляра <code>branch</code> в эту область. Таким образом можно увидеть, что происходит, когда <code>branch</code> создаётся и затем удаляется при выходе из области видимости. Изменения показаны в листинге 15-29:</p>
+<p><span>Файл: src/main.rs</span></p>
+<pre><code>fn main() {
+    let leaf = Rc::new(Node {
+        value: 3,
+        parent: RefCell::new(Weak::new()),
+        children: RefCell::new(vec![]),
+    });
+
+    println!(
+        "leaf strong = {}, weak = {}",
+        Rc::strong_count(&amp;leaf),
+        Rc::weak_count(&amp;leaf),
+    );
+
+    {
+        let branch = Rc::new(Node {
+            value: 5,
+            parent: RefCell::new(Weak::new()),
+            children: RefCell::new(vec![Rc::clone(&amp;leaf)]),
+        });
+
+        *leaf.parent.borrow_mut() = Rc::downgrade(&amp;branch);
+
+        println!(
+            "branch strong = {}, weak = {}",
+            Rc::strong_count(&amp;branch),
+            Rc::weak_count(&amp;branch),
+        );
+
+        println!(
+            "leaf strong = {}, weak = {}",
+            Rc::strong_count(&amp;leaf),
+            Rc::weak_count(&amp;leaf),
+        );
+    }
+
+    println!("leaf parent = {:?}", leaf.parent.borrow().upgrade());
+    println!(
+        "leaf strong = {}, weak = {}",
+        Rc::strong_count(&amp;leaf),
+        Rc::weak_count(&amp;leaf),
+    );
+}
+</code></pre>
+<p class="caption">Листинг 15-29: Создание <code>branch</code> во внутренней области видимости и подсчёт сильных и слабых ссылок</p>
+<p>После того, как <code>leaf</code> создан его <code>Rc&lt;Node&gt;</code> имеет значения strong count равное 1 и weak count равное 0. Во внутренней области мы создаём <code>branch</code> и связываем её с <code>leaf</code>, после чего при печати значений счётчиков <code>Rc&lt;Node&gt;</code> в <code>branch</code> они будет иметь strong count 1 и weak count 1 (для <code>leaf.parent</code> указывающего на <code>branch</code> с <code>Weak&lt;Node&gt;</code> ). Когда мы распечатаем счётчики из <code>leaf</code>, мы увидим, что они будут иметь strong count 2, потому что <code>branch</code> теперь имеет клон <code>Rc&lt;Node&gt;</code> переменной <code>leaf</code> хранящийся в <code>branch.children</code>, но все равно будет иметь weak count 0.</p>
+<p>Когда заканчивается внутренняя область видимости,  <code>branch</code> выходит из области видимости и strong count <code>Rc&lt;Node&gt;</code> уменьшается до 0, поэтому его <code>Node</code> удаляется. Weak count 1 из <code>leaf.parent</code> не имеет никакого отношения к тому, был ли <code>Node</code> удалён, поэтому не будет никаких утечек памяти!</p>
+<p>Если мы попытаемся получить доступ к родителю переменной <code>leaf</code> после окончания области видимости, мы снова получим значение <code>None</code>. В конце программы <code>Rc&lt;Node&gt;</code> внутри <code>leaf</code> имеет strong count 1 и weak count 0 потому что переменная <code>leaf</code> снова является единственной ссылкой на <code>Rc&lt;Node&gt;</code>.</p>
+<p>Вся логика, которая управляет счётчиками и сбросом их значений, встроена внутри <code>Rc&lt;T&gt;</code> и <code>Weak&lt;T&gt;</code> и их реализаций типажа <code>Drop</code>. Указав, что отношение из дочернего к родительскому элементу должно быть ссылкой типа  <code>Weak&lt;T&gt;</code> в определении <code>Node</code>, делает возможным иметь родительские узлы, указывающие на дочерние узлы и наоборот, не создавая ссылочной зацикленности и утечек памяти.</p>
+<h2 id="b-итоги">Итоги</h2>
+<p>В этой главе рассказано как использовать умные указатели для обеспечения различных гарантий и компромиссов по сравнению с обычными ссылками, которые Rust использует по умолчанию. Тип <code>Box&lt;T&gt;</code> имеет известный размер и указывает на данные размещённые в куче. Тип <code>Rc&lt;T&gt;</code> отслеживает количество ссылок на данные в куче, поэтому данные могут иметь несколько владельцев. Тип <code>RefCell&lt;T&gt;</code> с его внутренней изменяемостью предоставляет тип, который можно использовать при необходимости неизменного типа, но необходимости изменить внутреннее значение этого типа; он также обеспечивает соблюдение правил заимствования во время выполнения, а не во время компиляции.</p>
+<p>Мы обсудили также типажи <code>Deref</code> и <code>Drop</code>, которые обеспечивают большую функциональность умных указателей. Мы исследовали ссылочную зацикленность, которая может вызывать утечки памяти и как это предотвратить с помощью типа <code>Weak&lt;T&gt;</code>.</p>
+<p>Если эта глава вызвала у вас интерес и вы хотите реализовать свои собственные умные указатели, обратитесь к <a href="https://doc.rust-lang.org/nomicon/index.html" target="_blank" rel="noopener noreferrer">"The Rustonomicon"</a> за более полезной информацией.</p>
+<p>Далее мы поговорим о параллелизме в Rust. Вы даже узнаете о нескольких новых умных указателях.</p>

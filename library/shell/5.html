@@ -1,0 +1,40 @@
+<h2>В одну строчку</h2><p>Давайте соберем все вместе и напишем несколько команд:</p>
+<ul>
+<li>Это довольно круто, что можно найти множественные пересечения файлов, соединить отсортированные файлы и посмотреть разницу в нескольких файлах через <code>sort</code>/<code>uniq</code>. Это быстрый подход и работает на файлах любого размера, включая многогигабайтные файлы (сортировка не ограничена памятью, но, возможно, вам придется добавить <code>-T</code>, если <code>/tmp</code> находится на небольшом логическом диске). Еще посмотрите то, что было сказано выше о <code>LC_ALL</code>. Флаг сортировки <code>-u</code> не используется ниже, чтобы было понятнее:</li>
+</ul>
+<pre><code>      cat a b | sort | uniq &gt; c        # c is a union b
+      cat a b | sort | uniq -d &gt; c     # c is a intersect b
+      cat a b b | sort | uniq -u &gt; c   # c is set difference a - b
+</code></pre>
+<ul>
+<li><p>Используйте <code>grep . *</code> для того, чтобы посмотреть содержимое всех файлов в директории. Особенно полезно, когда у вас много конфигов типа <code>/sys</code>, <code>/proc</code>, <code>/etc</code>.</p>
+</li>
+<li><p>Получить сумму всех чисел, которые находятся в третьей колонке текстового файла (скорее всего, это раза в 3 быстрее и раза в 3 проще, чем делать это в Питоне):</p>
+</li>
+</ul>
+<pre><code>      awk '{ x += $3 } END { print x }' myfile
+</code></pre>
+<ul>
+<li>Чтобы посмотреть размеры и даты в дереве файлов, есть почти как рекурсивная <code>ls -l</code>, но легче читаемая, чем <code>ls -lR</code>:</li>
+</ul>
+<pre><code>      find . -type f -ls
+</code></pre>
+<ul>
+<li>Скажем, у нас есть какой-то текстовый файл, например лог какого-то сервера и на каких-то строках появляется значение, строки с которым нам интересны. Например, <code>acct_id</code>. Давайте подсчитаем, сколько таких запросов в нашем логе:</li>
+</ul>
+<pre><code>      cat access.log | egrep -o 'acct_id=[0-9]+' | cut -d= -f2 | sort | uniq -c | sort -rn
+</code></pre>
+<ul>
+<li><p>Для непрерывного мониторинга измененний используйте <code>watch</code>, например, проверка измений файлов в директории: <code>watch -d -n 2 'ls -rtlh | tail'</code> или сетевых настроек во время устранения проблем с вашей wifi сетью: <code>watch -d -n 2 ifconfig</code>.</p>
+</li>
+<li><p>Запустите этот скрипт, чтобы получить случайный совет из этой инструкции:</p>
+</li>
+</ul>
+<pre><code>      function taocl() {
+        curl -s https://raw.githubusercontent.com/jlevy/the-art-of-command-line/master/README.md |
+          pandoc -f markdown -t html |
+          xmlstarlet fo --html --dropdtd |
+          xmlstarlet sel -t -v "(html/body/ul/li[count(p)&gt;0])[$RANDOM mod last()+1]" |
+          xmlstarlet unesc | fmt -80
+      }
+</code></pre>

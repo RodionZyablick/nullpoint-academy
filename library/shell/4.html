@@ -1,0 +1,43 @@
+<h2>Отладка системы</h2><ul>
+<li><p>Для веб-отладки используйте <code>curl</code> и <code>curl -I</code>, или их альтернативу - <code>wget</code>. Также есть более современные утилиты, например <a href="https://github.com/jakubroztocil/httpie" target="_blank" rel="noopener noreferrer"><code>httpie</code></a>.</p>
+</li>
+<li><p>Чтобы узнать текущее состояние процессора/диска, можно использовать классический <code>top</code> (или улучшенную альтернативу <code>htop</code>) и <code>iostat</code>, <code>iotop</code>. Используйте <code>iostat -mxz 15</code> для получения базовой информации о процессоре и детализированной о каждом разделе жесткого диска.</p>
+</li>
+<li><p>Для получения информации о сетевых соедиениях используйте <code>netstat</code> и <code>ss</code>.</p>
+</li>
+<li><p>Для получения краткой информации о происходящем в системе используйте <code>dstat</code>, для более детальной информации – <a href="https://github.com/nicolargo/glances" target="_blank" rel="noopener noreferrer"><code>glances</code></a>. Эта программа показывает сразу несколько разных статистик в одном окне терминала. Полезно, когда следите за сразу несколькими системами.</p>
+</li>
+<li><p>Для того, чтобы следить за памятью, научитесь понимать <code>free</code> и <code>vmstat</code>. В частности, не забывайте, что кешированые значения ("cached" value) – это память, которую держит ядро и эти значения являются частью <code>free</code>.</p>
+</li>
+<li><p>Отладка Java – совсем другая рыбка, но некоторые манипуляции над виртуальной машиной Оракла, или любой другой, позволят вам использовать <code>kill -3 &lt;pid&gt;</code> и трассировать сводки стека и хипа (включая детали работы сборщика мусора, которые бывают очень полезными), и их можно сдампить в stderr или логи. <code>jps</code>, <code>jstat</code>, <code>jstack</code>, <code>jmap</code> также полезны. <a href="https://github.com/aragozin/jvm-tools" target="_blank" rel="noopener noreferrer">SJK tools</a> более продвинуты.</p>
+</li>
+<li><p>Используйте <a href="http://www.bitwizard.nl/mtr/" target="_blank" rel="noopener noreferrer"><code>mtr</code></a> для лучшей трассировки, чтобы находить проблемы сети.</p>
+</li>
+<li><p>Для того, чтобы узнать, почему диск полностью забит, используйте <a href="https://dev.yorhel.nl/ncdu" target="_blank" rel="noopener noreferrer"><code>ncdu</code></a>, это сохраняет время по сравнению с тем же <code>du -sh *</code>.</p>
+</li>
+<li><p>Для того, чтобы узнать, какой сокет или процесс использует интернет, используйте <a href="http://www.ex-parrot.com/~pdw/iftop/" target="_blank" rel="noopener noreferrer"><code>iftop</code></a> или <a href="https://github.com/raboof/nethogs" target="_blank" rel="noopener noreferrer"><code>nethogs</code></a>.</p>
+</li>
+<li><p><code>ab</code>, которая поставляется вместе с apache, полезна для быстрой и поверхностной проверки производительности веб-сервера. Для более серьезного нагрузочного тестирования используйте <code>siege</code>.</p>
+</li>
+<li><p>Для более серьёзной отладки сетей используйте <a href="https://wireshark.org/" target="_blank" rel="noopener noreferrer"><code>wireshark</code></a>, <a href="https://www.wireshark.org/docs/wsug_html_chunked/AppToolstshark.html" target="_blank" rel="noopener noreferrer"><code>tshark</code></a> и <a href="http://ngrep.sourceforge.net/" target="_blank" rel="noopener noreferrer"><code>ngrep</code></a>.</p>
+</li>
+<li><p>Знайте про <code>strace</code> и <code>ltrace</code>. Эти команды могут быть полезны, если программа падает или висит, и вы не знаете почему. Или если вы хотите протестировать производительность программы. Не забывайте про возможность отладки (<code>-c</code>) и возможность прицепиться к процессу по pid (<code>-p</code>).</p>
+</li>
+<li><p>Не забывайте про <code>ldd</code> для проверки используемых библиотек.</p>
+</li>
+<li><p>Знайте как прицепиться к работающему процессу через <code>gdb</code> и получить трассировку стека.</p>
+</li>
+<li><p>Используйте <code>/proc</code>. Иногда он невероятно полезен для отладки запущенных программ. Примеры: <code>/proc/cpuinfo</code>, <code>/proc/meminfo</code>, <code>/proc/cmdline</code>, <code>/proc/xxx/cwd</code>, <code>/proc/xxx/exe</code>, <code>/proc/xxx/fd/</code>, <code>/proc/xxx/smaps</code> (где <code>xxx</code> это pid).</p>
+</li>
+<li><p>Когда отлаживаете что-то, что сломалось в прошлом, используйте <a href="http://sebastien.godard.pagesperso-orange.fr/" target="_blank" rel="noopener noreferrer"><code>sar</code></a> – бывает очень полезно. Показывает историю CPU, памяти, сети и т.д.</p>
+</li>
+<li><p>Для анализа более сложных систем и производительности посмотрите на <code>stap</code> (<a href="https://sourceware.org/systemtap/wiki" target="_blank" rel="noopener noreferrer">SystemTap</a>), <a href="http://en.wikipedia.org/wiki/Perf_(Linux)" target="_blank" rel="noopener noreferrer"><code>perf</code></a>, и <a href="https://github.com/draios/sysdig" target="_blank" rel="noopener noreferrer"><code>sysdig</code></a>.</p>
+</li>
+<li><p>Узнайте, какая у вас ОС, через <code>uname</code> или <code>uname -a</code> (основная Unix-информация/информация о ядре), или <code>lsb_release -a</code> (информация о дистрибутиве).</p>
+</li>
+<li><p>Используйте <code>dmesg</code>, когда что-то ведет себя совсем странно (например, железо или драйвера).</p>
+</li>
+<li><p>Если вы удалили файл и это вопреки ожиданиям не освободило место на диске, как показывает <code>du</code>, проверьте, использует ли файл какой-нибудь процесс:
+<code>lsof | grep deleted | grep "filename-of-my-big-file"</code>.</p>
+</li>
+</ul>

@@ -1,0 +1,586 @@
+<div id="b-ch09-git-and-other-systems">
+<p>Наш мир несовершенен.
+Как правило, вы не можете быстро перевести свой проект на использование Git.
+Иногда вам придётся иметь дело с проектами, использующими другую систему контроля версий, хотя вам и не нравится, что это не Git.
+В первой части этого раздела вы узнаете о способах использования Git в качестве клиента для работы с проектом, размещённом в другой системе контроля версий.</p>
+</div>
+<div>
+<p>В какой-то момент, вы, возможно, захотите перевести свой существующий проект на Git.
+Во второй части главы вы узнаете о том, как провести миграцию в Git из некоторых специфических систем, а также познакомитесь с методом, который будет работать в нестандартных ситуациях, когда готовых инструментов миграции не существует.</p>
+</div>
+<div>
+<h2 id="b-_git_как_клиент">Git как клиент</h2>
+<div>
+<div>
+<p>
+Git оказывает настолько положительное впечатление на разработчиков, что многие из них придумывают способы, как использовать его на своём компьютере, в случае если остальная часть команды использует другую систему контроля версий.
+Для этого разработан целый ряд специальных адаптеров, называемых «мостами» («bridges»).
+Здесь мы рассмотрим те, с которыми вы, скорее всего, столкнётесь при работе над реальными проектами.</p>
+</div>
+<div>
+<h3 id="b-r_git_svn">Git и Subversion</h3>
+<div>
+<p>
+Весомая часть проектов разработки с открытым исходным кодом, равно как и огромное количество корпоративных проектов, до сих пор используют Subversion (SVN) для управления исходным кодом.
+Он существует уже более десяти лет и большую часть этого времени был <em>де-факто</em> единственной системой контроля версий для проектов с открытым исходным кодом.
+Он также во многом похож на CVS, своего предка — «крёстного отца» всех современных систем управления версиями.</p>
+</div>
+<div>
+<p>
+Одна из многих замечательных вещей в Git — это поддержка двусторонней интеграции с SVN через <code>git svn</code>.
+Этот инструмент позволяет использовать Git в качестве полноценного SVN клиента; вы можете использовать всю функциональность Git для работы с локальным репозиторием, скомпоновать ревизии и отправить их на сервер, словно вы использовали обычный SVN.
+Да, вы не ослышались: можно создавать локальные ветки, производить слияния, использовать индекс для неполного применения изменений, перемещать коммиты и повторно применять их (cherry-pick) и т. д., в то время как ваши коллеги, использующие SVN, застряли в палеолите.
+Это отличный способ по-партизански внедрить Git в процесс разработки и помочь соратниками стать более продуктивными, а затем потребовать от инфраструктуры полной поддержки Git.
+<code>git svn</code> — это первый укол наркотика «DVCS», вызывающего сильнейшее привыкание.</p>
+</div>
+<div>
+<h4 id="b-_git_svn"><code>git svn</code></h4>
+<div>
+<p>Основная команда для работы с Subversion — это <code>git svn</code>.
+Она принимает несколько дополнительных команд, которые мы рассмотрим далее.</p>
+</div>
+<div>
+<p>Важно понимать, что каждый раз, когда вы используете <code>git svn</code>, вы взаимодействуете с Subversion, который работает совсем не как Git.
+И хотя вы <strong>можете</strong> создавать и сливать локальные ветки, всё же лучше сохранять историю линейной настолько, насколько это возможно, используя перемещение коммитов.
+Также избегайте одновременной работы с удалённым Git сервером.</p>
+</div>
+<div>
+<p>Не изменяйте уже опубликованную историю, и не зеркалируйте изменения в Git репозитории, с которым работают люди, использующие Git (они могут изменить историю).
+В Subversion может быть только одна линейная история коммитов.
+Если в вашей команде часть людей использует SVN, а часть — Git, убедитесь, что все используют SVN сервер для сотрудничества.
+Это сделает вашу жизнь проще.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_установка">Установка</h4>
+<div>
+<p>Чтобы попробовать <code>git svn</code> в деле вам понадобится обычный SVN репозиторий с правом на запись.
+Если вы хотите попробовать примеры ниже, вам понадобится копия нашего тестового репозитория.
+К счастью, в Subversion есть инструмент <code>svnsync</code>, который упростит перенос.
+Для тестов мы создали новый Subversion репозиторий на Google Code, являющийся частичной копией проекта <code>protobuf</code> — библиотеки для сериализации структурированных данных для передачи по сети.</p>
+</div>
+<div>
+<p>Если вы с нами, создайте локальный Subversion репозиторий:</p>
+</div>
+<div>
+<div>
+<pre><code>$ mkdir /tmp/test-svn
+$ svnadmin create /tmp/test-svn</code></pre>
+</div>
+</div>
+<div>
+<p>Затем, позвольте всем пользователям изменять т. н. <code>revprops</code>; самый простой способ сделать это — добавить скрипт <code>pre-revprop-change</code>, всегда возвращающий 0:</p>
+</div>
+<div>
+<div>
+<pre><code>$ cat /tmp/test-svn/hooks/pre-revprop-change
+#!/bin/sh
+exit 0;
+$ chmod +x /tmp/test-svn/hooks/pre-revprop-change</code></pre>
+</div>
+</div>
+<div>
+<p>Теперь вы можете синхронизировать репозиторий на локальной машине, вызвав <code>svnsync init</code>, передав входной и выходной репозитории:</p>
+</div>
+<div>
+<div>
+<pre><code>$ svnsync init file:///tmp/test-svn \
+  http://your-svn-server.example.org/svn/</code></pre>
+</div>
+</div>
+<div>
+<p>Наконец (SVN вам ещё не надоел?), можно запустить саму синхронизацию.
+Затем можно будет клонировать собственно код, выполнив:</p>
+</div>
+<div>
+<div>
+<pre><code>$ svnsync sync file:///tmp/test-svn
+Committed revision 1.
+Copied properties for revision 1.
+Transmitting file data .............................[...]
+Committed revision 2.
+Copied properties for revision 2.
+[…]</code></pre>
+</div>
+</div>
+<div>
+<p>На всё про всё у вас уйдёт несколько минут, но на самом деле вам ещё повезло: если бы вы копировали данные не на свой компьютер, а в другой удалённый репозиторий, понадобился бы почти час, несмотря на то, что в тестовом проекте меньше сотни ревизий.
+Subversion копирует данные последовательно, скачивая по одной ревизии и отправляя в другой репозиторий — это поразительно неэффективно, но как есть, так есть.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_начало_работы">Начало работы</h4>
+<div>
+<p>Теперь, когда у вас есть Subversion репозиторий с правами на запись, можно опробовать типичные приёмы работы с ним через <code>git svn</code>
+Начнём с команды <code>git svn clone</code>, которая клонирует Subversion репозиторий целиком в локальный Git репозиторий.
+Разумеется, при переносе реального Subversion репозитория нужно будет заменить <code>file:///tmp/test-svn</code> на настоящий URL:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn clone file:///tmp/test-svn -T trunk -b branches -t tags
+Initialized empty Git repository in /private/tmp/progit/test-svn/.git/
+r1 = dcbfb5891860124cc2e8cc616cded42624897125 (refs/remotes/origin/trunk)
+    A	m4/acx_pthread.m4
+    A	m4/stl_hash.m4
+    A	java/src/test/java/com/google/protobuf/UnknownFieldSetTest.java
+    A	java/src/test/java/com/google/protobuf/WireFormatTest.java
+…
+r75 = 556a3e1e7ad1fde0a32823fc7e4d046bcfd86dae (refs/remotes/origin/trunk)
+Found possible branch point: file:///tmp/test-svn/trunk =&gt; file:///tmp/test-svn/branches/my-calc-branch, 75
+Found branch parent: (refs/remotes/origin/my-calc-branch) 556a3e1e7ad1fde0a32823fc7e4d046bcfd86dae
+Following parent with do_switch
+Successfully followed parent
+r76 = 0fb585761df569eaecd8146c71e58d70147460a2 (refs/remotes/origin/my-calc-branch)
+Checked out HEAD:
+  file:///tmp/test-svn/trunk r75</code></pre>
+</div>
+</div>
+<div>
+<p>Приведённая выше команда является композицией двух других — <code>git svn init</code> и <code>git svn fetch</code> для указанного URL.
+Процесс копирования займёт некоторое время.
+Тестовый проект невелик — всего 75 коммитов — но Git вынужден последовательно скачивать SVN ревизии и превращать их в Git коммиты по одной за раз.
+Для проекта с сотней или тысячей ревизий это может занять часы или даже дни!</p>
+</div>
+<div>
+<p>Параметры <code>-T trunk -b branches -t tags</code> говорят Git о том, что клонируемый репозиторий следует стандартному, принятому в Subversion, расположению каталогов с транком, ветками и тегами.
+Если же каталоги названы по-другому, можно указать их явно, используя эти параметры.
+Большинство Subversion репозиториев следуют этому соглашению, поэтому для этой комбинации параметров существует сокращение <code>-s</code>, что означает «стандартное расположение каталогов»
+Следующая команда эквивалентна приведённой выше:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn clone file:///tmp/test-svn -s</code></pre>
+</div>
+</div>
+<div>
+<p>На этом этапе у вас должен быть обычный Git репозиторий с импортированными ветками и тегами:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git branch -a
+* master
+  remotes/origin/my-calc-branch
+  remotes/origin/tags/2.0.2
+  remotes/origin/tags/release-2.0.1
+  remotes/origin/tags/release-2.0.2
+  remotes/origin/tags/release-2.0.2rc1
+  remotes/origin/trunk</code></pre>
+</div>
+</div>
+<div>
+<p>Обратите внимание, как <code>git svn</code> представляет метки Subversion в виде ссылок.
+
+Давайте посмотрим на это повнимательней, используя команду <code>show-ref</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git show-ref
+556a3e1e7ad1fde0a32823fc7e4d046bcfd86dae refs/heads/master
+0fb585761df569eaecd8146c71e58d70147460a2 refs/remotes/origin/my-calc-branch
+bfd2d79303166789fc73af4046651a4b35c12f0b refs/remotes/origin/tags/2.0.2
+285c2b2e36e467dd4d91c8e3c0c0e1750b3fe8ca refs/remotes/origin/tags/release-2.0.1
+cbda99cb45d9abcb9793db1d4f70ae562a969f1e refs/remotes/origin/tags/release-2.0.2
+a9f074aa89e826d6f9d30808ce5ae3ffe711feda refs/remotes/origin/tags/release-2.0.2rc1
+556a3e1e7ad1fde0a32823fc7e4d046bcfd86dae refs/remotes/origin/trunk</code></pre>
+</div>
+</div>
+<div>
+<p>При работе с Git репозиторием Git поступает иначе, вот как выглядит Git репозиторий сразу после клонирования:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git show-ref
+c3dcbe8488c6240392e8a5d7553bbffcb0f94ef0 refs/remotes/origin/master
+32ef1d1c7cc8c603ab78416262cc421b80a8c2df refs/remotes/origin/branch-1
+75f703a3580a9b81ead89fe1138e6da858c5ba18 refs/remotes/origin/branch-2
+23f8588dde934e8f33c263c6d8359b2ae095f863 refs/tags/v0.1.0
+7064938bd5e7ef47bfd79a685a62c1e2649e2ce7 refs/tags/v0.2.0
+6dcb09b5b57875f334f61aebed695e2e4193db5e refs/tags/v1.0.0</code></pre>
+</div>
+</div>
+<div>
+<p>Заметили?
+Git помещает метки прямиком в <code>refs/tags</code>, но в случае с Subversion репозиторием они трактуются как удалённые ветки.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_отправка_изменений_в_subversion">Отправка изменений в Subversion</h4>
+<div>
+<p>Теперь, когда вы настроили репозиторий, можно проделать некую работу и отправить изменения обратно в Subversion, используя Git как SVN клиент.
+Если вы отредактируете какой-либо файл и зафиксируете изменения, полученный коммит будет существовать в локальном Git репозитории, но не на сервере Subversion.</p>
+</div>
+<div>
+<div>
+<pre><code>$ git commit -am 'Adding git-svn instructions to the README'
+[master 4af61fd] Adding git-svn instructions to the README
+ 1 file changed, 5 insertions(+)</code></pre>
+</div>
+</div>
+<div>
+<p>Далее следует отправить изменения на сервер.
+Обратите внимание как это меняет привычный сценарий работы с Subversion: вы фиксируете изменения без связи с сервером, а затем отправляете их все при удобном случае.
+Чтобы отправить изменения на Subversion сервер, следует выполнить команду <code>git svn dcommit</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn dcommit
+Committing to file:///tmp/test-svn/trunk ...
+    M	README.txt
+Committed r77
+    M	README.txt
+r77 = 95e0222ba6399739834380eb10afcd73e0670bc5 (refs/remotes/origin/trunk)
+No changes between 4af61fd05045e07598c553167e0f31c84fd6ffe1 and refs/remotes/origin/trunk
+Resetting to the latest refs/remotes/origin/trunk</code></pre>
+</div>
+</div>
+<div>
+<p>Эта команда берёт все изменения, зафиксированные поверх последних ревизий с Subversion сервера, создаёт для каждого новую Subversion ревизию, а затем переписывает их, добавляя уникальный идентификатор.
+Это важно, потому что изменяются SHA-1 хеши коммитов.
+Это одна из причин, почему не рекомендуется смешивать Subversion и Git сервер в одном проекте.
+Если посмотреть на последний коммит, вы увидите, что добавилась строка <code>git-svn-id</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git log -1
+commit 95e0222ba6399739834380eb10afcd73e0670bc5
+Author: ben &lt;ben@0b684db3-b064-4277-89d1-21af03df0a68&gt;
+Date:   Thu Jul 24 03:08:36 2014 +0000
+
+    Adding git-svn instructions to the README
+
+    git-svn-id: file:///tmp/test-svn/trunk@77 0b684db3-b064-4277-89d1-21af03df0a68</code></pre>
+</div>
+</div>
+<div>
+<p>Обратите внимание, что SHA-1 хеш, прежде начинавшийся с <code>4af61fd</code>, теперь начинается с <code>95e0222</code>.
+Если всё же хотите работать как с Git, так и с Subversion серверами в одном проекте, сначала следует отправлять (<code>dcommit</code>) изменения на Subversion сервер, так как это изменяет хеши.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_получение_новых_изменений">Получение новых изменений</h4>
+<div>
+<p>Если вы работаете в команде, рано или поздно кто-то успеет отправить изменения раньше вас и вы не сможете отправить свои изменения на сервер не разрешив возникший конфликт.
+Ваши коммиты будут попросту отвергаться сервером, пока вы не произведёте слияние.
+В <code>git svn</code> это выглядит следующим образом:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn dcommit
+Committing to file:///tmp/test-svn/trunk ...
+
+ERROR from SVN:
+Transaction is out of date: File '/trunk/README.txt' is out of date
+W: d5837c4b461b7c0e018b49d12398769d2bfc240a and refs/remotes/origin/trunk differ, using rebase:
+:100644 100644 f414c433af0fd6734428cf9d2a9fd8ba00ada145 c80b6127dd04f5fcda218730ddf3a2da4eb39138 M	README.txt
+Current branch master is up to date.
+ERROR: Not all changes have been committed into SVN, however the committed
+ones (if any) seem to be successfully integrated into the working tree.
+Please see the above messages for details.</code></pre>
+</div>
+</div>
+<div>
+<p>Чтобы решить эту проблему запустите <code>git svn rebase</code>, которая заберёт все ревизии с сервера, которых у вас пока нет, и переместит (rebase) ваши локальные наработки на них:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn rebase
+Committing to file:///tmp/test-svn/trunk ...
+
+ERROR from SVN:
+Transaction is out of date: File '/trunk/README.txt' is out of date
+W: eaa029d99f87c5c822c5c29039d19111ff32ef46 and refs/remotes/origin/trunk differ, using rebase:
+:100644 100644 65536c6e30d263495c17d781962cfff12422693a b34372b25ccf4945fe5658fa381b075045e7702a M	README.txt
+First, rewinding head to replay your work on top of it...
+Applying: update foo
+Using index info to reconstruct a base tree...
+M	README.txt
+Falling back to patching base and 3-way merge...
+Auto-merging README.txt
+ERROR: Not all changes have been committed into SVN, however the committed
+ones (if any) seem to be successfully integrated into the working tree.
+Please see the above messages for details.</code></pre>
+</div>
+</div>
+<div>
+<p>Теперь история линейна и вы можете успешно выполнить <code>dcommit</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn dcommit
+Committing to file:///tmp/test-svn/trunk ...
+    M	README.txt
+Committed r85
+    M	README.txt
+r85 = 9c29704cc0bbbed7bd58160cfb66cb9191835cd8 (refs/remotes/origin/trunk)
+No changes between 5762f56732a958d6cfda681b661d2a239cc53ef5 and refs/remotes/origin/trunk
+Resetting to the latest refs/remotes/origin/trunk</code></pre>
+</div>
+</div>
+<div>
+<p>В отличие от Git, всегда требующего производить слияние свежих изменений из удалённого репозитория с локальными наработками, перед отправкой на сервер, <code>git svn</code> требует слияний только в случае конфликтующих изменений (так работает Subversion).
+Если кто-нибудь изменил один файл, а затем вы изменяете другой, <code>dcommit</code> сработает гладко:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn dcommit
+Committing to file:///tmp/test-svn/trunk ...
+    M	configure.ac
+Committed r87
+    M	autogen.sh
+r86 = d8450bab8a77228a644b7dc0e95977ffc61adff7 (refs/remotes/origin/trunk)
+    M	configure.ac
+r87 = f3653ea40cb4e26b6281cec102e35dcba1fe17c4 (refs/remotes/origin/trunk)
+W: a0253d06732169107aa020390d9fefd2b1d92806 and refs/remotes/origin/trunk differ, using rebase:
+:100755 100755 efa5a59965fbbb5b2b0a12890f1b351bb5493c18 e757b59a9439312d80d5d43bb65d4a7d0389ed6d M	autogen.sh
+First, rewinding head to replay your work on top of it...</code></pre>
+</div>
+</div>
+<div>
+<p>Важно помнить про это, потому что в результате такого поведения вы получаете непредсказуемое состояние проекта, до этого не существовавшее ни на одном из компьютеров.
+Если изменения были несовместимы между собой, но не вызывали конфликта слияния (например, логически противоречивые изменения в разных файлах) в результате подобного произвола могут возникнуть труднодиагностируемые проблемы.
+С Git сервером дела обстоят иначе: перед отправкой изменений в удалённый репозиторий вы можете полностью протестировать проект локально, в то время как в Subversion вы не можете быть уверенными, что состояние проекта до и после коммита было одинаковым.</p>
+</div>
+<div>
+<p>Даже если вы не готовы зафиксировать собственные изменения, следует почаще забирать изменения с Subversion сервера.
+Для синхронизации можно использовать <code>git svn fetch</code>, или <code>git svn rebase</code>; последняя команда не только забирает все изменения из Subversion, но и переносит ваши локальные коммиты наверх.</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn rebase
+    M	autogen.sh
+r88 = c9c5f83c64bd755368784b444bc7a0216cc1e17b (refs/remotes/origin/trunk)
+First, rewinding head to replay your work on top of it...
+Fast-forwarded master to refs/remotes/origin/trunk.</code></pre>
+</div>
+</div>
+<div>
+<p>Выполнение <code>git svn rebase</code> актуализирует состояние локального репозитория.
+Для выполнения этой команды ваш рабочий каталог не должен содержать незафиксированных изменений.
+Если это не так, вам следует либо «припрятать» (stash) свои наработки, либо на время зафиксировать: иначе <code>git svn rebase</code> прекратит выполнение в случае конфликта.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_проблемы_с_git_ветвлением">Проблемы с Git-ветвлением</h4>
+<div>
+<p>После того как вы привыкните к Git, вам понравится создавать тематические ветки, работать в них и сливать их основную ветку разработки.
+Если работаете с Subversion сервером через <code>git svn</code>, вам придётся перемещать изменения, а не проводить слияния.
+Причина кроется в линейности истории в Subversion — в нём принята несколько иная концепция ветвления и слияния — так что <code>git svn</code> учитывает лишь первого родителя любого коммита при преобразовании её в SVN формат.</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn dcommit
+Committing to file:///tmp/test-svn/trunk ...
+    M	CHANGES.txt
+Committed r89
+    M	CHANGES.txt
+r89 = 89d492c884ea7c834353563d5d913c6adf933981 (refs/remotes/origin/trunk)
+    M	COPYING.txt
+    M	INSTALL.txt
+Committed r90
+    M	INSTALL.txt
+    M	COPYING.txt
+r90 = cb522197870e61467473391799148f6721bcf9a0 (refs/remotes/origin/trunk)
+No changes between 71af502c214ba13123992338569f4669877f55fd and refs/remotes/origin/trunk
+Resetting to the latest refs/remotes/origin/trunk</code></pre>
+</div>
+</div>
+<div>
+<p>Выполнение команды <code>dcommit</code> на ветке с уже слитой историй пройдёт успешно, за исключением того момента, что при просмотре истории вы заметите, что коммита из ветки <code>experiment</code> не были переписаны один за другим; вместо этого они схлопнулись в один коммит слияния.</p>
+</div>
+<div>
+<p>Когда кто-нибудь клонирует этот репозиторий, всё что он увидит — единственное слияние, в котором собраны все изменения, словно вы выполнили <code>git merge --squash</code>; они не увидят кто и когда производил коммиты.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_subversion_ветвление">Subversion-ветвление</h4>
+<div>
+<p>Итак, ветвление в Subversion отличается от оного в Git; используйте его как можно реже.
+Тем не менее, используя <code>git svn</code>, вы можете создавать Subversion-ветки и фиксировать изменения в них.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_создание_новых_svn_веток">Создание новых SVN-веток</h4>
+<div>
+<p>Чтобы создать новую ветку в Subversion, выполните <code>git svn branch [имя ветки]</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn branch opera
+Copying file:///tmp/test-svn/trunk at r90 to file:///tmp/test-svn/branches/opera...
+Found possible branch point: file:///tmp/test-svn/trunk =&gt; file:///tmp/test-svn/branches/opera, 90
+Found branch parent: (refs/remotes/origin/opera) cb522197870e61467473391799148f6721bcf9a0
+Following parent with do_switch
+Successfully followed parent
+r91 = f1b64a3855d3c8dd84ee0ef10fa89d27f1584302 (refs/remotes/origin/opera)</code></pre>
+</div>
+</div>
+<div>
+<p>Это эквивалентно выполнению команды <code>svn copy trunk branches/opera</code> в Subversion, при этом действия совершаются на Subversion сервере.
+Обратите внимание, что создание SVN ветки не переключает вас на неё; если сейчас зафиксировать какие-либо изменения и отправить их на сервер, они попадут в ветку <code>trunk</code>, а не <code>opera</code>.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_переключение_активных_веток">Переключение активных веток</h4>
+<div>
+<p>Git определяет ветку, в которую он отправит ваши коммиты при выполнении <code>dcommit</code>, ища верхушку Subversion-ветки в вашей истории — она должна быть одна и она должна быть последней в текущей истории веток, имеющей метку <code>git-svn-id</code>.</p>
+</div>
+<div>
+<p>Если вы хотите работать одновременно с несколькими ветками, вы можете настроить локальные ветки на внесение изменений через <code>dcommit</code> в конкретные ветки Subversion, отпочковывая их из импортированных SVN-ревизий нужных веток.
+Если вам нужна ветка <code>opera</code>, в которой вы можете поработать отдельно, можете выполнить:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git branch opera remotes/origin/opera</code></pre>
+</div>
+</div>
+<div>
+<p>Теперь, если вы захотите слить ветку <code>opera</code> в <code>trunk</code> (<code>master</code>), вы сможете сделать это с помощью обычной команды <code>git merge</code>.
+Однако вам потребуется добавить подробное описание к коммиту (через параметр <code>-m</code>), иначе при слиянии комментарий будет иметь вид «Merge branch opera» вместо чего-нибудь полезного.</p>
+</div>
+<div>
+<p>Помните, что хотя вы и используете <code>git merge</code> для этой операции, и слияние, скорее всего, произойдёт намного проще, чем в Subversion (потому что Git автоматически определяет подходящую основу для слияния), оно не является обычным слиянием в Git.
+Вы должны передать данные обратно на сервер в Subversion, который не способен справиться с коммитом, имеющим более одного родителя; так что после передачи она будет выглядеть как единое целое, куда будут затолканы все изменения из другой ветки.
+После того как вы сольёте одну ветку в другую, вы не сможете просто так вернуться к работе над ней, как могли бы в Git.
+Команда <code>dcommit</code> удаляет всю информацию о том, какая ветка была влита, так что последующие вычисления базы слияния будут неверными — команда <code>dcommit</code> сделает результаты выполнения <code>git merge</code> такими же, какими они были бы после выполнения <code>git merge --squash</code>.
+К сожалению, избежать подобной ситуации вряд ли удастся: Subversion не способен сохранять подобную информацию, так что вы всегда будете связаны этими ограничениями.
+Во избежание проблем вы должны удалить локальную ветку (в нашем случае <code>opera</code>) после того, как вы вольёте её в trunk.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_команды_subversion">Команды Subversion</h4>
+<div>
+<p>В <code>git svn</code> содержится несколько команд для облегчения перехода на Git путём предоставления схожей с Subversion функциональности.
+Ниже приведены несколько команд, которые дают вам то, что вы имели в Subversion.</p>
+</div>
+<div>
+<h4 id="b-_просмотр_истории_в_стиле_svn">Просмотр истории в стиле SVN</h4>
+<div>
+<p>Если вы привыкли к Subversion и хотите просматривать историю в стиле SVN, выполните команду <code>git svn log</code>, чтобы просматривать историю в таком же формате, как в SVN:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn log
+------------------------------------------------------------------------
+r87 | schacon | 2014-05-02 16:07:37 -0700 (Sat, 02 May 2014) | 2 lines
+
+autogen change
+
+------------------------------------------------------------------------
+r86 | schacon | 2014-05-02 16:00:21 -0700 (Sat, 02 May 2014) | 2 lines
+
+Merge branch 'experiment'
+
+------------------------------------------------------------------------
+r85 | schacon | 2014-05-02 16:00:09 -0700 (Sat, 02 May 2014) | 2 lines
+
+updated the changelog</code></pre>
+</div>
+</div>
+<div>
+<p>Вы должны знать две важные вещи о команде <code>git svn log</code>.
+Во-первых, для её работы не требуется доступ к сети, в отличие от оригинальной команды <code>svn log</code>, которая запрашивает информацию с Subversion сервера.
+Во-вторых, эта команда отображает только те коммиты, которые были переданы на Subversion сервер.
+Локальные Git коммиты, которые вы ещё не отправили с помощью <code>dcommit</code>, не будут отображаться, равно как и коммиты, отправленные на Subversion сервер другими людьми с момента последнего выполнения <code>dcommit</code>.
+Результат действия этой команды скорее похож на последнее известное состояние изменений на Subversion сервере.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_svn_аннотации">SVN-Аннотации</h4>
+<div>
+<p>Так же как команда <code>git svn log</code> эмулирует команду <code>svn log</code>, эквивалентом команды <code>svn annotate</code> является команда <code>git svn blame [ФАЙЛ]</code>.
+Вывод выглядит следующим образом:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn blame README.txt
+ 2   temporal Protocol Buffers - Google's data interchange format
+ 2   temporal Copyright 2008 Google Inc.
+ 2   temporal http://code.google.com/apis/protocolbuffers/
+ 2   temporal
+22   temporal C++ Installation - Unix
+22   temporal =======================
+ 2   temporal
+79    schacon Committing in git-svn.
+78    schacon
+ 2   temporal To build and install the C++ Protocol Buffer runtime and the Protocol
+ 2   temporal Buffer compiler (protoc) execute the following:
+ 2   temporal</code></pre>
+</div>
+</div>
+<div>
+<p>Опять же, эта команда не показывает коммиты, которые вы сделали локально в Git или те, что были отправлены на Subversion сервер с момента последней связи с ним.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_информация_о_svn_сервере">Информация о SVN-сервере</h4>
+<div>
+<p>Вы можете получить ту же информацию, которую выдаёт <code>svn info</code>, выполнив команду <code>git svn info</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn info
+Path: .
+URL: https://schacon-test.googlecode.com/svn/trunk
+Repository Root: https://schacon-test.googlecode.com/svn
+Repository UUID: 4c93b258-373f-11de-be05-5f7a86268029
+Revision: 87
+Node Kind: directory
+Schedule: normal
+Last Changed Author: schacon
+Last Changed Rev: 87
+Last Changed Date: 2009-05-02 16:07:37 -0700 (Sat, 02 May 2009)</code></pre>
+</div>
+</div>
+<div>
+<p>Так же, как <code>blame</code> и <code>log</code>, эта команда выполняется без доступа к сети и выводит информацию, актуальную на момент последнего обращения к серверу Subversion.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_игнорирование_того_что_игнорирует_subversion">Игнорирование того, что игнорирует Subversion</h4>
+<div>
+<p>Если вы клонируете Subversion-репозиторий с установленными <code>svn:ignore</code> свойствами, скорее всего, вы захотите создать соответствующие им файлы <code>.gitignore</code>, чтобы ненароком не зафиксировать лишнего.
+Для решения этой проблемы в <code>git svn</code> имеется две команды.
+Первая — <code>git svn create-ignore</code> — автоматически создаст соответствующие файлы <code>.gitignore</code>, которые вы затем можете зафиксировать.</p>
+</div>
+<div>
+<p>Вторая команда — <code>git svn show-ignore</code> — выводит на стандартный вывод строки, которые следует включить в файл <code>.gitignore</code>; вы можете попросту перенаправить вывод этой команды в файл исключений:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git svn show-ignore &gt; .git/info/exclude</code></pre>
+</div>
+</div>
+<div>
+<p>Поступая таким образом, вы не захламляете проект файлами <code>.gitignore</code>.
+Это хорошее решение в случае если вы являетесь единственным пользователем Git в команде, использующей Subversion, и ваши коллеги выступают против наличия файлов <code>.gitignore</code> в проекте.</p>
+</div>
+</div>
+</div>
+<div>
+<h4 id="b-_заключение_по_git_svn">Заключение по git-svn</h4>
+<div>
+<p>Утилиты <code>git svn</code> полезны в том случае, если ваша разработка по каким-то причинам требует наличия рабочего Subversion-сервера.
+Однако, стоит воспринимать их как «функционально урезанный» Git, ибо при использовании всех возможностей Git вы столкнётесь с проблемами в преобразованиях, которые могут сбить с толку вас и ваших коллег.
+Чтобы избежать неприятностей, старайтесь следовать следующим рекомендациям:</p>
+</div>
+<div>
+<ul>
+<li>
+<p>Держите историю в Git линейной, чтобы она не содержала слияний, сделанных с помощью <code>git merge</code>.
+Перемещайте всю работу, которую вы выполняете вне основной ветки обратно в неё; не выполняйте слияний.</p>
+</li>
+<li>
+<p>Не устанавливайте отдельный Git-сервер для совместной работы.
+Можно иметь такой сервер для того, чтобы ускорить клонирование для новых разработчиков, но не отправляйте на него ничего, не имеющего записи <code>git-svn-id</code>.
+Возможно, стоит даже добавить перехватчик <code>pre-receive</code>, который будет проверять каждое изменение на наличие <code>git-svn-id</code> и отклонять коммиты, если они не имеют такой записи.</p>
+</li>
+</ul>
+</div>
+<div>
+<p>При следовании этим правилам, работа с Subversion сервером может быть более-менее сносной.
+Однако, если возможен перенос проекта на нормальный Git-сервер, преимущества от этого перехода дадут вашему проекту намного больше.</p>
+</div>
+</div>
+</div>
+</div>
+</div>

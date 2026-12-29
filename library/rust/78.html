@@ -1,0 +1,675 @@
+<h2 id="b-дополнение-б-операторы-и-обозначения">Дополнение Б: Операторы и обозначения</h2>
+<p>Это дополнение содержит глоссарий синтаксиса Rust, включая операторы и другие обозначения, которые появляются сами по себе или в контексте путей, обобщений, типажей, макросов, атрибутов, комментариев, кортежей и скобок.</p>
+<h3 id="b-операторы">Операторы</h3>
+<p>Таблица Б-1 содержит операторы языка Rust, пример появления оператора, короткое объяснение, возможность перегрузки оператора. Если оператор можно перегрузить, то показан типаж, с помощью которого его можно перегрузить.</p>
+<p class="caption">Таблица Б-1: Операторы</p>
+<table>
+<thead>
+<tr>
+<th>Оператор</th>
+<th>Пример</th>
+<th>Объяснение</th>
+<th>Перегружаемость</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>!</code></td>
+<td><code>ident!(...)</code>, <code>ident!{...}</code>, <code>ident![...]</code></td>
+<td>Вызов макроса</td>
+<td></td>
+</tr>
+<tr>
+<td><code>!</code></td>
+<td><code>!expr</code></td>
+<td>Побитовое или логическое отрицание</td>
+<td><code>Not</code></td>
+</tr>
+<tr>
+<td><code>!=</code></td>
+<td><code>expr != expr</code></td>
+<td>Сравнение "не равно"</td>
+<td><code>PartialEq</code></td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td><code>expr % expr</code></td>
+<td>Остаток от деления</td>
+<td><code>Rem</code></td>
+</tr>
+<tr>
+<td><code>%=</code></td>
+<td><code>var %= expr</code></td>
+<td>Остаток от деления и присваивание</td>
+<td><code>RemAssign</code></td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>&amp;expr</code>, <code>&amp;mut expr</code></td>
+<td>Заимствование</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>&amp;type</code>, <code>&amp;mut type</code>, <code>&amp;'a type</code>, <code>&amp;'a mut type</code></td>
+<td>Указывает что данный тип заимствуется</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>expr &amp; expr</code></td>
+<td>Побитовое И</td>
+<td><code>BitAnd</code></td>
+</tr>
+<tr>
+<td><code>&amp;=</code></td>
+<td><code>var &amp;= expr</code></td>
+<td>Побитовое И и присваивание</td>
+<td><code>BitAndAssign</code></td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code></td>
+<td><code>expr &amp;&amp; expr</code></td>
+<td>Логическое И</td>
+<td></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>expr * expr</code></td>
+<td>Арифметическое умножение</td>
+<td><code>Mul</code></td>
+</tr>
+<tr>
+<td><code>*=</code></td>
+<td><code>var *= expr</code></td>
+<td>Арифметическое умножение и присваивание</td>
+<td><code>MulAssign</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>*expr</code></td>
+<td>Разыменование ссылки</td>
+<td><code>Deref</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>*const type</code>, <code>*mut type</code></td>
+<td>Указывает, что данный тип является сырым указателем</td>
+<td></td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td><code>trait + trait</code>, <code>'a + trait</code></td>
+<td>Соединение ограничений типа</td>
+<td></td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td><code>expr + expr</code></td>
+<td>Арифметическое сложение</td>
+<td><code>Add</code></td>
+</tr>
+<tr>
+<td><code>+=</code></td>
+<td><code>var += expr</code></td>
+<td>Арифметическое сложение и присваивание</td>
+<td><code>AddAssign</code></td>
+</tr>
+<tr>
+<td><code>,</code></td>
+<td><code>expr, expr</code></td>
+<td>Разделитель аргументов и элементов</td>
+<td></td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td><code>- expr</code></td>
+<td>Арифметическое отрицание</td>
+<td><code>Neg</code></td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td><code>expr - expr</code></td>
+<td>Арифметическое вычитание</td>
+<td><code>Sub</code></td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td><code>var -= expr</code></td>
+<td>Арифметическое вычитание и присваивание</td>
+<td><code>SubAssign</code></td>
+</tr>
+<tr>
+<td><code>-&gt;</code></td>
+<td><code>fn(...) -&gt; type</code>, <code>&amp;vert;...&amp;vert; -&gt; type</code></td>
+<td>...</td>
+<td></td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td><code>expr.ident</code></td>
+<td>Доступ к элементу</td>
+<td></td>
+</tr>
+<tr>
+<td><code>..</code></td>
+<td><code>..</code>, <code>expr..</code>, <code>..expr</code>, <code>expr..expr</code></td>
+<td>Указывает на диапазон чисел, исключая правый</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>..=</code></td>
+<td><code>..=expr</code>, <code>expr..=expr</code></td>
+<td>Указывает на диапазон чисел, включая правый</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>..</code></td>
+<td><code>..expr</code></td>
+<td>Синтаксис обновления структуры</td>
+<td></td>
+</tr>
+<tr>
+<td><code>..</code></td>
+<td><code>variant(x, ..)</code>, <code>struct_type { x, .. }</code></td>
+<td>Привязка «И все остальное»</td>
+<td></td>
+</tr>
+<tr>
+<td><code>...</code></td>
+<td><code>expr...expr</code></td>
+<td>(Устарело, используйте новый синтаксис <code>..=</code>) Используется при определении инклюзивного диапазона</td>
+<td></td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td><code>expr / expr</code></td>
+<td>Арифметическое деление</td>
+<td><code>Div</code></td>
+</tr>
+<tr>
+<td><code>/=</code></td>
+<td><code>var /= expr</code></td>
+<td>Арифметическое деление и присваивание</td>
+<td><code>DivAssign</code></td>
+</tr>
+<tr>
+<td><code>:</code></td>
+<td><code>pat: type</code>, <code>ident: type</code></td>
+<td>Ограничения типов</td>
+<td></td>
+</tr>
+<tr>
+<td><code>:</code></td>
+<td><code>ident: expr</code></td>
+<td>Инициализация поля структуры</td>
+<td></td>
+</tr>
+<tr>
+<td><code>:</code></td>
+<td><code>'a: loop {...}</code></td>
+<td>Метка цикла</td>
+<td></td>
+</tr>
+<tr>
+<td><code>;</code></td>
+<td><code>expr;</code></td>
+<td>Признак конца инструкции и элемента</td>
+<td></td>
+</tr>
+<tr>
+<td><code>;</code></td>
+<td><code>[...; len]</code></td>
+<td>Часть синтаксиса массива фиксированного размера</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&lt;&lt;</code></td>
+<td><code>expr &lt;&lt; expr</code></td>
+<td>Битовый сдвиг влево</td>
+<td><code>Shl</code></td>
+</tr>
+<tr>
+<td><code>&lt;&lt;=</code></td>
+<td><code>var &lt;&lt;= expr</code></td>
+<td>Битовый сдвиг влево и присваивание</td>
+<td><code>ShlAssign</code></td>
+</tr>
+<tr>
+<td><code>&lt;</code></td>
+<td><code>expr &lt; expr</code></td>
+<td>Сравнение "меньше чем"</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td><code>expr &lt;= expr</code></td>
+<td>Сравнение "меньше или равно"</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td><code>var = expr</code>, <code>ident = type</code></td>
+<td>Присваивание/эквивалентность</td>
+<td></td>
+</tr>
+<tr>
+<td><code>==</code></td>
+<td><code>expr == expr</code></td>
+<td>Сравнение "равно"</td>
+<td><code>PartialEq</code></td>
+</tr>
+<tr>
+<td><code>=&gt;</code></td>
+<td><code>pat =&gt; expr</code></td>
+<td>Часть синтаксиса конструкции match</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td><code>expr &gt; expr</code></td>
+<td>Сравнение "больше чем"</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>&gt;=</code></td>
+<td><code>expr &gt;= expr</code></td>
+<td>Сравнение "больше или равно"</td>
+<td><code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>&gt;&gt;</code></td>
+<td><code>expr &gt;&gt; expr</code></td>
+<td>Битовый сдвиг вправо</td>
+<td><code>Shr</code></td>
+</tr>
+<tr>
+<td><code>&gt;&gt;=</code></td>
+<td><code>var &gt;&gt;= expr</code></td>
+<td>Битовый сдвиг вправо и присваивание</td>
+<td><code>ShrAssign</code></td>
+</tr>
+<tr>
+<td><code>@</code></td>
+<td><code>ident @ pat</code></td>
+<td>Pattern binding</td>
+<td></td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td><code>expr ^ expr</code></td>
+<td>Побитовое исключающее ИЛИ</td>
+<td><code>BitXor</code></td>
+</tr>
+<tr>
+<td><code>^=</code></td>
+<td><code>var ^= expr</code></td>
+<td>Побитовое исключающее ИЛИ и присваивание</td>
+<td><code>BitXorAssign</code></td>
+</tr>
+<tr>
+<td><code>&amp;vert;</code></td>
+<td><code>pat &amp;vert; pat</code></td>
+<td>Альтернативные шаблоны</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;vert;</code></td>
+<td><code>expr &amp;vert; expr</code></td>
+<td>Побитовое ИЛИ</td>
+<td><code>BitOr</code></td>
+</tr>
+<tr>
+<td><code>&amp;vert;=</code></td>
+<td><code>var &amp;vert;= expr</code></td>
+<td>Побитовое ИЛИ и присваивание</td>
+<td><code>BitOrAssign</code></td>
+</tr>
+<tr>
+<td><code>&amp;vert;&amp;vert;</code></td>
+<td><code>expr &amp;vert;&amp;vert; expr</code></td>
+<td>Короткое логическое ИЛИ</td>
+<td></td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td><code>expr?</code></td>
+<td>Возврат ошибки</td>
+<td></td>
+</tr>
+</tbody></table>
+<h3 id="b-обозначения-не-операторы">Обозначения не-операторы</h3>
+<p>Следующий список содержит все символы, которые не работают как операторы; то есть они не ведут себя как вызов функции или метода.</p>
+<p>Таблица Б-2 показывает символы, которые появляются сами по себе и допустимы в различных местах.</p>
+<p class="caption">Таблица Б-2: Автономный синтаксис</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>'ident</code></td>
+<td>Именованное время жизни или метка цикла</td>
+</tr>
+<tr>
+<td><code>...u8</code>, <code>...i32</code>, <code>...f64</code>, <code>...usize</code>, etc.</td>
+<td>Числовой литерал определённого типа</td>
+</tr>
+<tr>
+<td><code>"..."</code></td>
+<td>Строковый литерал</td>
+</tr>
+<tr>
+<td><code>r"..."</code>, <code>r#"..."#</code>, <code>r##"..."##</code>, etc.</td>
+<td>Необработанный строковый литерал, в котором не обрабатываются escape-символы</td>
+</tr>
+<tr>
+<td><code>b"..."</code></td>
+<td>Строковый литерал байтов; создаёт массив байтов вместо строки</td>
+</tr>
+<tr>
+<td><code>br"..."</code>, <code>br#"..."#</code>, <code>br##"..."##</code>, etc.</td>
+<td>Необработанный строковый байтовый литерал, комбинация необработанного и байтового литерала</td>
+</tr>
+<tr>
+<td><code>'...'</code></td>
+<td>Символьный литерал</td>
+</tr>
+<tr>
+<td><code>b'...'</code></td>
+<td>ASCII байтовый литерал</td>
+</tr>
+<tr>
+<td><code>&amp;vert;...&amp;vert; expr</code></td>
+<td>Замыкание</td>
+</tr>
+<tr>
+<td><code>!</code></td>
+<td>Всегда пустой тип для расходящихся функций</td>
+</tr>
+<tr>
+<td><code>_</code></td>
+<td>«Игнорируемое» связывание шаблонов; также используется для читабельности целочисленных литералов</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-3 показывает обозначения которые появляются в контексте путей иерархии модулей</p>
+<p class="caption">Таблица Б-3. Синтаксис, связанный с путями</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ident::ident</code></td>
+<td>Путь к пространству имён</td>
+</tr>
+<tr>
+<td><code>::path</code></td>
+<td>Путь относительно корня крейта (т. е. явный абсолютный путь)</td>
+</tr>
+<tr>
+<td><code>self::path</code></td>
+<td>Путь относительно текущего модуля (т. е. явный относительный путь).</td>
+</tr>
+<tr>
+<td><code>super::path</code></td>
+<td>Путь относительно родительского модуля текущего модуля</td>
+</tr>
+<tr>
+<td><code>type::ident</code>, <code>&lt;type as trait&gt;::ident</code></td>
+<td>Ассоциированные константы, функции и типы</td>
+</tr>
+<tr>
+<td><code>&lt;type&gt;::...</code></td>
+<td>Ассоциированный элемент для типа, который не может быть назван прямо (например <code>&lt;&amp;T&gt;::...</code>, <code>&lt;[T]&gt;::...</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>trait::method(...)</code></td>
+<td>Устранение неоднозначности вызова метода путём именования типажа, который определяет его</td>
+</tr>
+<tr>
+<td><code>type::method(...)</code></td>
+<td>Устранение неоднозначности путём вызова метода через имя типа, для которого он определён</td>
+</tr>
+<tr>
+<td><code>&lt;type as trait&gt;::method(...)</code></td>
+<td>Устранение неоднозначности вызова метода путём именования типажа и типа</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-4 показывает обозначения которые появляются в контексте использования обобщённых типов параметров</p>
+<p class="caption">Таблица Б-4: Обобщения</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>path&lt;...&gt;</code></td>
+<td>Определяет параметры для обобщённых параметров в типе (e.g., <code>Vec&lt;u8&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>path::&lt;...&gt;</code>, <code>method::&lt;...&gt;</code></td>
+<td>Определяет параметры для обобщённых параметров, функций, или методов в выражении. Часто называют turbofish (например <code>"42".parse::&lt;i32&gt;()</code>)</td>
+</tr>
+<tr>
+<td><code>fn ident&lt;...&gt; ...</code></td>
+<td>Определение обобщённой функции</td>
+</tr>
+<tr>
+<td><code>struct ident&lt;...&gt; ...</code></td>
+<td>Определение обобщённой структуры</td>
+</tr>
+<tr>
+<td><code>enum ident&lt;...&gt; ...</code></td>
+<td>Объявление обобщённого перечисления</td>
+</tr>
+<tr>
+<td><code>impl&lt;...&gt; ...</code></td>
+<td>Определение обобщённой реализации</td>
+</tr>
+<tr>
+<td><code>for&lt;...&gt; type</code></td>
+<td>Высокоуровневое связывание времени жизни</td>
+</tr>
+<tr>
+<td><code>type&lt;ident=type&gt;</code></td>
+<td>Обобщённый тип где один или более ассоциированных типов имеют определённое присваивание (например <code>Iterator&lt;Item=T&gt;</code>)</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-5 показывает обозначения которые появляются в контексте использования обобщённых типов параметров с ограничениями типов</p>
+<p class="caption">Таблица Б-5: Ограничения типов</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>T: U</code></td>
+<td>Обобщённый параметр <code>T</code> ограничивается до типов которые реализуют типаж <code>U</code></td>
+</tr>
+<tr>
+<td><code>T: 'a</code></td>
+<td>Обобщённый тип <code>T</code> должен существовать не меньше чем <code>'a</code> (то есть тип не может иметь ссылки с временем жизни меньше чем <code>'a</code>)</td>
+</tr>
+<tr>
+<td><code>T: 'static</code></td>
+<td>Обобщённый тип <code>T</code> не имеет заимствованных ссылок кроме имеющих время жизни <code>'static</code></td>
+</tr>
+<tr>
+<td><code>'b: 'a</code></td>
+<td>Обобщённое время жизни <code>'b</code> должно быть не меньше чем <code>'a</code></td>
+</tr>
+<tr>
+<td><code>T: ?Sized</code></td>
+<td>Позволяет обобщённым типам параметра иметь динамический размер</td>
+</tr>
+<tr>
+<td><code>'a + trait</code>, <code>trait + trait</code></td>
+<td>Соединение ограничений типов</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-6 показывает обозначения, которые появляются в контексте вызова или определения макросов и указания атрибутов элемента.</p>
+<p class="caption">Таблица Б-6: Макросы и атрибуты</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>#[meta]</code></td>
+<td>Внешний атрибут</td>
+</tr>
+<tr>
+<td><code>#![meta]</code></td>
+<td>Внутренний атрибут</td>
+</tr>
+<tr>
+<td><code>$ident</code></td>
+<td>Подстановка в макросе</td>
+</tr>
+<tr>
+<td><code>$ident:kind</code></td>
+<td>Захват макроса</td>
+</tr>
+<tr>
+<td><code>$(…)…</code></td>
+<td>Повторение макроса</td>
+</tr>
+<tr>
+<td><code>ident!(...)</code>, <code>ident!{...}</code>, <code>ident![...]</code></td>
+<td>Вызов макроса</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-7 показывает обозначения, которые создают комментарии.</p>
+<p class="caption">Таблица Б-7: Комментарии</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>//</code></td>
+<td>Однострочный комментарий</td>
+</tr>
+<tr>
+<td><code>//!</code></td>
+<td>Внутренний однострочный комментарий документации</td>
+</tr>
+<tr>
+<td><code>///</code></td>
+<td>Внешний однострочный комментарий документации</td>
+</tr>
+<tr>
+<td><code>/*...*/</code></td>
+<td>Многострочный комментарий</td>
+</tr>
+<tr>
+<td><code>/*!...*/</code></td>
+<td>Внутренний многострочный комментарий документации</td>
+</tr>
+<tr>
+<td><code>/**...*/</code></td>
+<td>Внешний многострочный комментарий документации</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-8 показывает обозначения, которые появляются в контексте использования кортежей.</p>
+<p class="caption">Таблица Б-8: Кортежи</p>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>()</code></td>
+<td>Пустой кортеж, он же пустой тип. И литерал и тип.</td>
+</tr>
+<tr>
+<td><code>(expr)</code></td>
+<td>Выражение в скобках</td>
+</tr>
+<tr>
+<td><code>(expr,)</code></td>
+<td>Кортеж с одним элементом выражения</td>
+</tr>
+<tr>
+<td><code>(type,)</code></td>
+<td>Кортеж с одним элементом типа</td>
+</tr>
+<tr>
+<td><code>(expr, ...)</code></td>
+<td>Выражение кортежа</td>
+</tr>
+<tr>
+<td><code>(type, ...)</code></td>
+<td>Тип кортежа</td>
+</tr>
+<tr>
+<td><code>(type, ...)</code></td>
+<td>Выражение вызова функции; также используется для инициализации структур-кортежей и вариантов-кортежей перечисления</td>
+</tr>
+<tr>
+<td><code>expr.0</code>, <code>expr.1</code>, etc.</td>
+<td>Взятие элемента по индексу в кортеже</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-9 показывает контексты, в которых используются фигурные скобки.</p>
+<p class="caption">Таблица Б-9: Фигурные скобки</p>
+<table>
+<thead>
+<tr>
+<th>Контекст</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>{...}</code></td>
+<td>Выражение блока</td>
+</tr>
+<tr>
+<td><code>Type {...}</code></td>
+<td><code>struct</code> литерал</td>
+</tr>
+</tbody></table>
+<p>Таблица Б-10 показывает контексты, в которых используются квадратные скобки.</p>
+<p class="caption">Таблица Б-10: Квадратные скобки</p>
+<table>
+<thead>
+<tr>
+<th>Контекст</th>
+<th>Объяснение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>[...]</code></td>
+<td>Литерал массива</td>
+</tr>
+<tr>
+<td><code>[expr; len]</code></td>
+<td>Литерал массива, содержащий <code>len</code> копий <code>expr</code></td>
+</tr>
+<tr>
+<td><code>[type; len]</code></td>
+<td>Массив, содержащий <code>len</code> экземпляров типа <code>type</code></td>
+</tr>
+<tr>
+<td><code>expr[expr]</code></td>
+<td>Взятие по индексу в коллекции. Возможна перегрузка (<code>Index</code>, <code>IndexMut</code>)</td>
+</tr>
+<tr>
+<td><code>expr[..]</code>, <code>expr[a..]</code>, <code>expr[..b]</code>, <code>expr[a..b]</code></td>
+<td>Взятие среза коллекции по индексу, используется <code>Range</code>, <code>RangeFrom</code>, <code>RangeTo</code>, или <code>RangeFull</code> как "индекс"</td>
+</tr>
+</tbody></table>

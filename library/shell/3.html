@@ -1,0 +1,88 @@
+<h2>Обработка файлов и информации</h2><ul>
+<li><p>Для того, чтобы найти файл в текущей директории, сделайте <code>find . -iname '*something*'</code>. Для того, чтобы искать файл по всей системе, используйте <code>locate something</code> (но не забывайте, что <code>updatedb</code> мог еще не проиндексировать недавно созданные файлы).</p>
+</li>
+<li><p>Для основного поиска по содержимому файлов (более сложному, чем <code>grep -r</code>) используйте <a href="https://github.com/ggreer/the_silver_searcher" target="_blank" rel="noopener noreferrer"><code>ag</code></a>.</p>
+</li>
+<li><p>Для конвертации HTML в текст: <code>lynx -dump -stdin</code>.</p>
+</li>
+<li><p>Для конвертации разных типов разметки (HTML, Markdown и др.) попробуйте <a href="http://pandoc.org/" target="_blank" rel="noopener noreferrer"><code>pandoc</code></a>.</p>
+</li>
+<li><p>Если нужно работать с XML, есть старая, но хорошая утилита – <code>xmlstarlet</code>.</p>
+</li>
+<li><p>Для работы с JSON используйте <a href="http://stedolan.github.io/jq/" target="_blank" rel="noopener noreferrer"><code>jq</code></a>.</p>
+</li>
+<li><p>Для работы с YAML используйте <a href="https://github.com/0k/shyaml" target="_blank" rel="noopener noreferrer"><code>shyaml</code></a>.</p>
+</li>
+<li><p>Для работы с Excel и CSV-файлами используйте <a href="https://github.com/onyxfish/csvkit" target="_blank" rel="noopener noreferrer">csvkit</a> (программа предоставляет команды <code>in2csv</code>, <code>csvcut</code>, <code>csvjoin</code>, <code>csvgrep</code> и т.д.)</p>
+</li>
+<li><p>Для работы с Amazon S3 удобно работать с <a href="https://github.com/s3tools/s3cmd" target="_blank" rel="noopener noreferrer"><code>s3cmd</code></a> и <a href="https://github.com/bloomreach/s4cmd" target="_blank" rel="noopener noreferrer"><code>s4cmd</code></a> (последний работает быстрее). Для остальных сервисов Амазона используйте стандартный <a href="https://github.com/aws/aws-cli" target="_blank" rel="noopener noreferrer"><code>aws</code></a> или улучшенный <a href="https://github.com/donnemartin/saws" target="_blank" rel="noopener noreferrer"><code>saws</code></a>.</p>
+</li>
+<li><p>Знайте про <code>sort</code> и <code>uniq</code>, включая флаги <code>-u</code> и <code>-d</code>, смотрите примеры ниже. Также попробуйте <code>comm</code>.</p>
+</li>
+<li><p>Знайте про <code>cut</code>, <code>paste</code> и <code>join</code> для работы с текстовыми файлами. Многие люди используют <code>cut</code>, забыв про <code>join</code>.</p>
+</li>
+<li><p>Знайте о <code>wc</code>: для подсчёта переводов строк (<code>-l</code>), для символов – (<code>-m</code>), для слов – words (<code>-w</code>), для байтового подсчёта – (<code>-c</code>).</p>
+</li>
+<li><p>Знайте про <code>tee</code> для копирования из stdin и в stdout, и в файл, например <code>ls -al | tee file.txt</code>.</p>
+</li>
+<li><p>Для более сложных вычислений, включающих групповые операции с данными, преобразование матриц и статистические функции, имейте в виду <a href="https://www.gnu.org/software/datamash/" target="_blank" rel="noopener noreferrer"><code>datamash</code></a>.</p>
+</li>
+<li><p>Не забывайте, что локализация вашей системы влияет на многие команды, включая порядки сортировки, сравнение и производительность. Многие дистрибутивы Linux автоматически выставляют <code>LANG</code> или любую другую переменную в подходящую для Вашего региона. Из-за этого результаты функций сортировки могут работать непредсказуемо. Рутины <code>i18n</code> могут <em>значительно</em> снизить производительность сортировок. В некоторых случаях можно полностью этого избегать (за исключением редких случаев), сортируя традиционно побайтово, для этого <code>export LC_ALL=C</code>.</p>
+</li>
+<li><p>Вы можете установить специфическое окружение для команды с помощью  префикса перед ее вызовом, например <code>TZ=Pacific/Fiji date</code>.</p>
+</li>
+<li><p>Знайте основы <code>awk</code> и <code>sed</code> для простых манипуляций с данными. Например, чтобы получить сумму всех чисел, которые находятся в третьей колонке текстового файла, можно использовать <code>awk '{ x += $3 } END { print x }'</code>. Скорее всего, это получится раза в 3 быстрее и раза в 3 проще, чем делать это в Питоне.</p>
+</li>
+<li><p>Чтобы заменить все вхождения подстроки в одном или нескольких файлах:</p>
+</li>
+</ul>
+<pre><code>      perl -pi.bak -e 's/old-string/new-string/g' my-files-*.txt
+</code></pre>
+<p>Для того, чтобы переименовать сразу много файлов по шаблону, используйте <code>rename</code>. Для сложных переименований может помочь <a href="https://github.com/jlevy/repren" target="_blank" rel="noopener noreferrer"><code>repren</code></a>. В некоторых ситуациях <code>rename</code> тоже позволяет совершать множественное переименование, но будьте осторожны, т.к. его функциональность может меняться в зависимости от дистрибутива.</p>
+<pre><code>      # Full rename of filenames, directories, and contents foo -&gt; bar:
+      repren --full --preserve-case --from foo --to bar .
+      # Recover backup files whatever.bak -&gt; whatever:
+      repren --renames --from '(.*)\.bak' --to '\1' *.bak
+      # Same as above, using rename, if available:
+      rename 's/\.bak$//' *.bak
+</code></pre>
+<ul>
+<li>Как говорит man, <code>rsync</code> на деле - быстрая, с множеством возможностей, утилита для копирования файлов. Но она хороша не только для синхронизации между машинами, но и локально. Если есть доступ, то <code>rsync</code>, в отличие от <code>scp</code>, позволяет возобновить процесс копирования, не начиная заново.  Он также является <a href="https://web.archive.org/web/20130929001850/http://linuxnote.net/jianingy/en/linux/a-fast-way-to-remove-huge-number-of-files.html" target="_blank" rel="noopener noreferrer">самым быстрым способом</a> удалить большое количество файлов:</li>
+</ul>
+<pre><code>mkdir empty &amp;&amp; rsync -r --delete empty/ some-dir &amp;&amp; rmdir some-dir
+</code></pre>
+<ul>
+<li><p>Используйте <code>shuf</code>, чтобы перемешать строки или выбрать случайную строчку из файла.</p>
+</li>
+<li><p>Знайте флаги <code>sort</code>а. Для чисел используйте <code>-n</code>, для работы с человекочитаемыми числами используйте <code>-h</code> (например <code>du -h</code>). Знайте как работают ключи (<code>-t</code> и <code>-k</code>). В частности, не забывайте, что вам нужно писать <code>-k1,1</code> для того, чтобы отсортировать только первое поле; <code>-k1</code> - это сортировка, учитывая всю строчку. Также стабильная сортировка может быть полезной (<code>sort -s</code>). Например для того, чтобы отсортировать самое важное по второму полю, а второстепенное по первому, можно использовать <code>sort -k1,1 | sort -s -k2,2</code>.</p>
+</li>
+<li><p>Если вам когда-нибудь придётся написать код символа табуляции в терминале, например, для сортировки по табуляциям с флагом -t, используйте сокращение <strong>ctrl-v</strong> <strong>[Tab]</strong> или напишите <code>$'\t'</code>. Последнее лучше, потому что его можно скопировать.</p>
+</li>
+<li><p>Стандартные инструменты для патчинга исходников это <code>diff</code> и <code>patch</code>. Также посмотрите на <code>diffstat</code> для просмотра статистики изменений (диффа) и <code>sdiff</code> для сравнения бок-о-бок (side-by-side). <code>diff -r</code> работает рекурсивно по всей директории. Используйте <code>diff -r tree1 tree2 | diffstat</code> для полной сводки изменений. Используйте <code>vimdiff</code> для сравнения и редактирования файлов.</p>
+</li>
+<li><p>Для бинарных файлов используйте <code>hd</code>, <code>hexdump</code> или <code>xxd</code> для простых hex-дампов, и <code>bvi</code> для двоичного изменения бинарных файлов.</p>
+</li>
+<li><p><code>strings</code> (в связке с <code>grep</code> или чем-то похожим) помогает найти строки в бинарных файлах.</p>
+</li>
+<li><p>Чтобы посмотреть разницу в бинарниках (дельта-кодирование) используйте <code>xdelta3</code>.</p>
+</li>
+<li><p>Для конвертирования кодировок используйте <code>iconv</code>. Для более сложных задач – <code>uconv</code>, он поддерживает некоторые сложные фичи Юникода. Например, эта команда переводит строки из файла в нижний регистр и убирает ударения (которые бывают, например, в испанском языке)</p>
+</li>
+</ul>
+<pre><code>      uconv -f utf-8 -t utf-8 -x '::Any-Lower; ::Any-NFD; [:Nonspacing Mark:] &gt;; ::Any-NFC; ' &lt; input.txt &gt; output.txt
+</code></pre>
+<ul>
+<li><p>Для того, чтобы разбить файл на куски, используйте <code>split</code> (разбивает на куски по размеру), или <code>csplit</code> (по шаблону или регулярному выражению).</p>
+</li>
+<li><p>Для операций с датами и временем используйте <code>dateadd</code>, <code>datediff</code>, <code>strptime</code> и т.д. из <a href="http://www.fresse.org/dateutils/" target="_blank" rel="noopener noreferrer"><code>dateutils</code></a>.</p>
+</li>
+<li><p>Используйте <code>zless</code>, <code>zmore</code>, <code>zcat</code> и <code>zgrep</code> для работы со сжатыми файлами.</p>
+</li>
+<li><p><code>chattr</code> устанавливает атрибуты файлов, которые также являются низкоуровневой альтернативой правам доступа. Например, от случайного удаления файла защитит атрибут неизменяемости: <code>sudo chattr +i /critical/directory/or/file</code>.</p>
+</li>
+<li><p>Используйте <code>getfacl</code> и <code>setfacl</code> для сохранения и восстановления файловых прав доступа. Например:</p>
+</li>
+</ul>
+<pre><code>   getfacl -R /some/path &gt; permissions.txt
+   setfacl --restore=permissions.txt
+</code></pre>

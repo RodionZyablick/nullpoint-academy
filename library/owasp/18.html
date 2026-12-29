@@ -1,0 +1,89 @@
+<h2 id="b-error-handling-cheat-sheet">Error Handling Cheat Sheet</h2>
+<h2 id="b-introduction">Introduction</h2>
+<p>Error messages help attackers when they expose stack traces, file paths, software versions, or database queries. Such details can <a href="https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/01-Testing_For_Improper_Error_Handling/" target="_blank" rel="noopener noreferrer">reveal internal APIs, connected services, and component versions</a> and help refine an attack.</p>
+<p>This cheat sheet explains what callers should see when a request fails, what belongs in protected logs, and how to test that boundary. The examples use HTTP APIs, but the same split applies to HTML error pages.</p>
+<h2 id="b-decide-what-callers-see">Decide What Callers See</h2>
+<p>Use a <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" target="_blank" rel="noopener noreferrer">4xx status code</a> when the client appears to have made an error. Use a <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6" target="_blank" rel="noopener noreferrer">5xx status code</a> when the server encounters an error or cannot fulfill an apparently valid request.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Validation error</th>
+<th>Unexpected server failure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Example</strong></td>
+<td><code>quantity</code> is <code>-1</code></td>
+<td>The database connection fails</td>
+</tr>
+<tr>
+<td><strong>HTTP status</strong></td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.1" target="_blank" rel="noopener noreferrer">400</a>, or <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.21" target="_blank" rel="noopener noreferrer">422</a> for well-formed content that breaks a rule</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.1" target="_blank" rel="noopener noreferrer">500</a></td>
+</tr>
+<tr>
+<td><strong>Safe response</strong></td>
+<td>Name the field and the rule: "<code>quantity</code> must be between 1 and 100."</td>
+<td>Use fixed text and a reference: "The request could not be completed. Reference: <code>7f3c9a</code>."</td>
+</tr>
+<tr>
+<td><strong>Diagnostic information (logs only)</strong></td>
+<td>Request reference, route, field name, and failed rule</td>
+<td>Request reference, route, exception type, stack trace, and failing component</td>
+</tr>
+</tbody></table>
+<p>Specific validation messages are not always safe. Login, registration, and password recovery errors can reveal whether an account exists, so follow the <a href="#" data-chapter="0" data-anchor="b-authentication-and-error-messages">Authentication Cheat Sheet</a> for those.</p>
+<h2 id="b-handle-unexpected-failures-centrally">Handle Unexpected Failures Centrally</h2>
+<p>Handle expected errors, such as failed validation, where you can give a useful answer. Let everything else reach one central handler that <a href="https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md#v165-error-handling" target="_blank" rel="noopener noreferrer">catches all unhandled exceptions</a>. The diagram shows the response side: different internal failures all produce the same generic response.</p>
+<p><img src="./library/owasp/img/Error_Handling_Cheat_Sheet_Overview.webp" alt="System, I/O, and other errors pass through one handler and produce a generic response" loading="lazy" /></p>
+<p>The central handler should:</p>
+<ol>
+<li>Record the exception and a request reference in the server-side logs.</li>
+<li>Return a 5xx status and a fixed message that is not built from the exception.</li>
+<li>Stay simple. <a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling#exception-handling-code" target="_blank" rel="noopener noreferrer">Error-handling code can also throw exceptions</a>, so keep a static fallback response.</li>
+</ol>
+<p>A central handler has limits:</p>
+<ul>
+<li><strong>It does not undo work or make a failed check safe.</strong> If a security check throws an exception, deny the request. Roll back incomplete transactions. <a href="https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md#v165-error-handling" target="_blank" rel="noopener noreferrer">Never continue processing after validation logic fails</a>.</li>
+<li><strong>It may not see every failure.</strong> Background work can fall outside it; for example, Jakarta Servlet applications must <a href="https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1#error-pages" target="_blank" rel="noopener noreferrer">handle errors in the threads they create</a>. Web servers, proxies, and gateways also produce their own error pages, so configure those separately.</li>
+<li><strong>It cannot replace a response that has already started.</strong> Once the headers are sent, <a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling#response-headers" target="_blank" rel="noopener noreferrer">the status code can no longer change</a>. Log the error, then end the response or close the connection.</li>
+</ul>
+<p>For implementation details, use the official documentation:</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling" target="_blank" rel="noopener noreferrer">ASP.NET Core</a></li>
+<li><a href="https://learn.microsoft.com/en-us/aspnet/web-api/overview/error-handling/web-api-global-error-handling" target="_blank" rel="noopener noreferrer">ASP.NET Web API 2</a></li>
+<li><a href="https://docs.djangoproject.com/en/stable/topics/http/views/#customizing-error-views" target="_blank" rel="noopener noreferrer">Django</a></li>
+<li><a href="https://expressjs.com/en/guide/error-handling/" target="_blank" rel="noopener noreferrer">Express</a></li>
+<li><a href="https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1#error-pages" target="_blank" rel="noopener noreferrer">Jakarta Servlet</a></li>
+<li><a href="https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html" target="_blank" rel="noopener noreferrer">Spring MVC</a></li>
+</ul>
+<h2 id="b-keep-internal-details-out-of-responses">Keep Internal Details Out of Responses</h2>
+<ul>
+<li><strong>Never return exception text.</strong> Exception messages can contain <a href="https://cwe.mitre.org/data/definitions/209.html" target="_blank" rel="noopener noreferrer">file paths and query logic</a>. Map known errors to messages you wrote, and use the generic message for the rest.</li>
+<li><strong>Turn off debug output in production.</strong> Features such as the <a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling#developer-exception-page" target="_blank" rel="noopener noreferrer">ASP.NET Core developer exception page</a> and <a href="https://docs.djangoproject.com/en/stable/ref/settings/#debug" target="_blank" rel="noopener noreferrer">Django's <code>DEBUG</code> mode</a> display detailed errors.</li>
+<li><strong>Do not forward errors from databases or other services.</strong> Log them, then return your own message.</li>
+<li><strong>Use a standard format for API errors.</strong> <a href="https://www.rfc-editor.org/rfc/rfc9457.html" target="_blank" rel="noopener noreferrer">RFC 9457</a> defines problem details for HTTP APIs. A standard format does not make its content safe: <a href="https://www.rfc-editor.org/rfc/rfc9457.html#section-5" target="_blank" rel="noopener noreferrer">Section 5</a> requires careful review of the details in each problem and warns against exposing stack dumps, including through links to more information.</li>
+<li><strong>Write <code>detail</code> for the caller.</strong> It should <a href="https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.4" target="_blank" rel="noopener noreferrer">help the client correct the problem</a>, not provide debugging information.</li>
+<li><strong>Return an opaque reference.</strong> Generate a random identifier for each failure and log it with the exception, so support staff can find the entry. The RFC 9457 <a href="https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.5" target="_blank" rel="noopener noreferrer"><code>instance</code> member</a> can carry it as a URI. Do not let the reference give callers access to the log entry.</li>
+</ul>
+<h2 id="b-keep-diagnostics-in-protected-logs">Keep Diagnostics in Protected Logs</h2>
+<p>Moving details from the response to the logs does not make them harmless. Restrict who can read the logs, and <a href="https://cwe.mitre.org/data/definitions/209.html" target="_blank" rel="noopener noreferrer">never save highly sensitive information such as passwords to them</a>. Exception messages, request bodies, and headers can all carry secrets, so filter them before logging.</p>
+<p>See the Logging Cheat Sheet for <a href="#" data-chapter="17" data-anchor="b-data-to-exclude">data to exclude</a>, <a href="#" data-chapter="17" data-anchor="b-protection">log protection</a>, and <a href="#" data-chapter="17" data-anchor="b-log-injection">log injection</a>.</p>
+<p>Monitor 5xx responses and investigate increases. They can indicate a fault, or someone probing for inputs that the application does not handle.</p>
+<h2 id="b-verification-checklist">Verification Checklist</h2>
+<p>Run these checks in a test environment that uses the production error settings. They build on the <a href="https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/01-Testing_For_Improper_Error_Handling/" target="_blank" rel="noopener noreferrer">OWASP testing guidance for improper error handling</a>.</p>
+<ul>
+<li> Request missing and forbidden paths, and send malformed HTTP requests. No response reveals server versions or default error pages.</li>
+<li> Send malformed JSON or XML and values that violate the field's documented rules. Expect a 4xx response without parser or exception details. Verify that <a href="#" data-chapter="6" data-anchor="b-allowlist-vs-denylist">valid input</a>, such as a name containing an apostrophe, still succeeds.</li>
+<li> Simulate a dependency failure. If the request cannot be fulfilled, expect a generic 5xx response. If the application <a href="https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md#v165-error-handling" target="_blank" rel="noopener noreferrer">uses a fallback</a>, verify that it preserves authorization and data integrity. In either case, check for unauthorized actions and partial updates.</li>
+<li> Throw a test exception from a route, middleware, and a background task. Each one is logged, and the HTTP responses are generic.</li>
+<li> Check the status, headers, and body of every error. No error is hidden in a 200 response or a redirect.</li>
+<li> Use the reference from a 5xx response to find its log entry. The entry has the stack trace and no passwords or tokens.</li>
+</ul>
+<h2 id="b-references">References</h2>
+<ul>
+<li><a href="https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/01-Testing_For_Improper_Error_Handling/" target="_blank" rel="noopener noreferrer">OWASP WSTG: Testing for Improper Error Handling</a></li>
+<li><a href="https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md" target="_blank" rel="noopener noreferrer">OWASP ASVS 5.0: V16 Security Logging and Error Handling</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9457.html" target="_blank" rel="noopener noreferrer">RFC 9457: Problem Details for HTTP APIs</a></li>
+</ul>

@@ -1,0 +1,423 @@
+<div>
+<h3 id="b-r_custom_importer">Импорт произвольного репозитория</h3>
+<div>
+<p>
+
+Если вы пользуетесь какой-либо другой системой контроля версий, не перечисленной выше, вам следует поискать инструмент для импорта в Сети — качественные решения доступны для CVS, Clear Case, Visual Source Safe и даже каталогов с архивами.
+Если всё же существующие решения вам не подошли, вы пользуетесь менее известной системой контроля версий или вам нужно больше контроля над процессом импорта — используйте <code>git fast-import</code>.
+Эта команда читает простые инструкции из потока ввода и записывает данные в Git.
+Создать Git-объекты таким путём намного проще, чем через низкоуровневые Git-команды или пытаясь воссоздать их вручную (обратитесь к главе <a href="ch10-git-internals.html#ch10-git-internals" target="_blank" rel="noopener noreferrer">ch10-git-internals.html</a> за деталями).
+Таким образом, вы можете написать небольшой скрипт, считывающий нужную информацию из вашего хранилища и выводящий инструкции в стандартный поток вывода.
+Затем вы можете запустить эту программу и передать её вывод прямиком в <code>git fast-import</code>.</p>
+</div>
+<div>
+<p>Для демонстрации, мы с вами напишем простой скрипт для импорта.
+Предположим, вы работаете в каталоге <code>current</code> и периодически создаёте резервные копии в каталогах вида <code>back_YYYY_MM_DD</code>, и хотите перенести данные в Git.
+Структура каталогов выглядит следующим образом:</p>
+</div>
+<div>
+<div>
+<pre><code>$ ls /opt/import_from
+back_2014_01_02
+back_2014_01_04
+back_2014_01_14
+back_2014_02_03
+current</code></pre>
+</div>
+</div>
+<div>
+<p>Чтобы успешно импортировать репозиторий, давайте вспомним, как Git хранит данные.
+Как вы наверное помните, Git по сути представляет собой связанный список ревизий, каждая из которых указывает на слепок состояния.
+Всё что от вас требуется, это указать `fast-import’у на данные для создания слепков и порядок их применения.
+Итак, мы пробежимся по всем слепкам, создадим коммит для каждого из них и свяжем каждый новый коммит с предыдущим.</p>
+</div>
+<div>
+<p>Как и в разделе <a href="ch08-customizing-git.html#r_an_example_git_enforced_policy" target="_blank" rel="noopener noreferrer">ch08-customizing-git.html</a> главы 8, мы проделаем это на Ruby, потому что это тот язык, с которым мы обычно работаем, и его легко читать.
+Вы можете использовать любой другой язык — всё что требуется, это вывести нужную информацию в стандартный поток вывода.</p>
+</div>
+<div>
+<p>Если вы работаете на Windows, будьте особо осторожными с переводами строк: <code>fast-import</code> ожидает лишь символы перевода строки (<code>LF</code>), но не возврат каретки + перевод строки (<code>CRLF</code>), как принято в Windows.</p>
+</div>
+<div>
+<p>Для начала перейдём в исходный каталог и определим подкаталоги, содержащие состояния проекта в разные моменты времени, которые будут использованы для построения соответствующих коммитов.
+Вы поочерёдно посетите каждую из них и выполните команды, необходимые для экспорта.
+Примерно так:</p>
+</div>
+<div>
+<div>
+<pre><code>last_mark = nil
+
+# loop through the directories
+Dir.chdir(ARGV[0]) do
+  Dir.glob("*").each do |dir|
+    next if File.file?(dir)
+
+    # move into the target directory
+    Dir.chdir(dir) do
+      last_mark = print_export(dir, last_mark)
+    end
+  end
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Вы выполняете функцию <code>print_export</code> внутри каждого каталога.
+Она принимает на вход текущий каталог и результат предыдущего вызова и помечает текущий каталог, возвращая данные для последующих вызовов, таким образом связывая коммиты.
+Метки используются для связи коммитов вместе.
+Итак, первым делом нужно сгенерировать метку по каталогу:</p>
+</div>
+<div>
+<div>
+<pre><code>mark = convert_dir_to_mark(dir)</code></pre>
+</div>
+</div>
+<div>
+<p>Создадим массив каталогов и используем индекс каталога в нём как метку; это удобно, ведь метка должна быть целым числом.
+Мы написали такой код:</p>
+</div>
+<div>
+<div>
+<pre><code>$marks = []
+def convert_dir_to_mark(dir)
+  if !$marks.include?(dir)
+    $marks &lt;&lt; dir
+  end
+  ($marks.index(dir) + 1).to_s
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Теперь, когда у нас есть целочисленная метка для коммита, нужна дата.
+У нас она хранится в имени каталога, придётся достать её оттуда.
+Следующая строка в <code>print_export</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>date = convert_dir_to_date(dir)</code></pre>
+</div>
+</div>
+<div>
+<p>где <code>convert_dir_to_date</code> определяется как</p>
+</div>
+<div>
+<div>
+<pre><code>def convert_dir_to_date(dir)
+  if dir == 'current'
+    return Time.now().to_i
+  else
+    dir = dir.gsub('back_', '')
+    (year, month, day) = dir.split('_')
+    return Time.local(year, month, day).to_i
+  end
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Этот код вернёт целочисленное представление даты для каждого каталога.
+И последний кусочек мозаики: автор изменений.
+Это значение жёстко задано в глобальной переменной:</p>
+</div>
+<div>
+<div>
+<pre><code>$author = 'John Doe &lt;john@example.com&gt;'</code></pre>
+</div>
+</div>
+<div>
+<p>Теперь всё готово для вывода нужной `fast-import’у информации.
+Нужно указать, что создаётся коммит на определённой ветке, затем вывести сгенерированную метку, автора и время изменений и ссылку на предыдущий коммит, если такой имеется.
+Код выглядит следующим образом:</p>
+</div>
+<div>
+<div>
+<pre><code># print the import information
+puts 'commit refs/heads/master'
+puts 'mark :' + mark
+puts "committer #{$author} #{date} -0700"
+export_data('imported from ' + dir)
+puts 'from :' + last_mark if last_mark</code></pre>
+</div>
+</div>
+<div>
+<p>Для простоты, мы определили часовой пояс как -0700 прямо в выходной строке.
+Часовой пояс задаётся как смещение от UTC.
+Сообщение коммита задаётся следующим образом:</p>
+</div>
+<div>
+<div>
+<pre><code>data (size)\n(contents)</code></pre>
+</div>
+</div>
+<div>
+<p>Первым идёт слово <code>data</code>, затем длина сообщения, новая строка и, наконец, само сообщение.
+Похожим образом задаётся и содержимое коммитов, поэтому создадим метод-помощник:</p>
+</div>
+<div>
+<div>
+<pre><code>def export_data(string)
+  print "data #{string.size}\n#{string}"
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Осталось лишь задать содержимое каждого коммита.
+Это довольно просто, потому что все данные хранятся в отдельных каталогах — достаточно напечатать команду <code>deleteall</code>, а следом за ней содержимое всех файлов каталога.
+После этого Git запишет слепки:</p>
+</div>
+<div>
+<div>
+<pre><code>puts 'deleteall'
+Dir.glob("**/*").each do |file|
+  next if !File.file?(file)
+  inline_data(file)
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Замечание: многие системы работают с дельтами (разницами от одного состояния к последующему); <code>fast-import</code> имеет команды для задания изменений: какие файлы были добавлены, удалены или изменены.
+Вы можете вычислять разницу между состояниями и передавать её в <code>fast-import</code>, но это довольно сложно, гораздо проще передавать Git все данные.
+За полным описанием принимаемых форматов обратитесь к руководству <code>fast-import</code>.</p>
+</div>
+<div>
+<p>Формат для указания нового содержимого или изменений следующий:</p>
+</div>
+<div>
+<div>
+<pre><code>M 644 inline path/to/file
+data (size)
+(file contents)</code></pre>
+</div>
+</div>
+<div>
+<p>Здесь <code>644</code> — это права доступа к файлу.
+Если файл должен быть исполняемым, вам нужно определить это и передать <code>755</code>.
+Слово <code>inline</code> говорит о том, что вы выведете содержимое файла после этой строки.
+Таким образом, метод <code>inline_data</code> может выглядеть так:</p>
+</div>
+<div>
+<div>
+<pre><code>def inline_data(file, code = 'M', mode = '644')
+  content = File.read(file)
+  puts "#{code} #{mode} inline #{file}"
+  export_data(content)
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Мы используем определённый ранее метод <code>export_data</code> потому что форматы содержимого коммитов и их сообщений одинаковы.</p>
+</div>
+<div>
+<p>И последнее что нужно сделать — это вернуть метку для последующих вызовов:</p>
+</div>
+<div>
+<div>
+<pre><code>return mark</code></pre>
+</div>
+</div>
+<div class="note">
+<table>
+<tr>
+<td>
+<div class="title">Note</div>
+</td>
+<td>
+===
+Если вы используете ОС Windows есть ещё кое-что.
+Как мы упоминали ранее, Windows использует <code>CRLF</code> для новых строк, в то время как <code>git fast-import</code> ожидает только <code>LF</code>.
+Чтобы исправить этот недостаток Windows и осчастливить <code>git fast-import</code>, просто прикажите Ruby использовать <code>LF</code> вместо <code>CRLF</code>:
+</td>
+</tr>
+</table>
+</div>
+<div>
+<div>
+<pre><code>$stdout.binmode</code></pre>
+</div>
+</div>
+<div>
+<p>===</p>
+</div>
+<div>
+<p>Вот и всё.
+Ниже приведён весь скрипт целиком:</p>
+</div>
+<div>
+<div>
+<pre><code>#!/usr/bin/env ruby
+
+$stdout.binmode
+$author = "John Doe &lt;john@example.com&gt;"
+
+$marks = []
+def convert_dir_to_mark(dir)
+    if !$marks.include?(dir)
+        $marks &lt;&lt; dir
+    end
+    ($marks.index(dir)+1).to_s
+end
+
+def convert_dir_to_date(dir)
+    if dir == 'current'
+        return Time.now().to_i
+    else
+        dir = dir.gsub('back_', '')
+        (year, month, day) = dir.split('_')
+        return Time.local(year, month, day).to_i
+    end
+end
+
+def export_data(string)
+    print "data #{string.size}\n#{string}"
+end
+
+def inline_data(file, code='M', mode='644')
+    content = File.read(file)
+    puts "#{code} #{mode} inline #{file}"
+    export_data(content)
+end
+
+def print_export(dir, last_mark)
+    date = convert_dir_to_date(dir)
+    mark = convert_dir_to_mark(dir)
+
+    puts 'commit refs/heads/master'
+    puts "mark :#{mark}"
+    puts "committer #{$author} #{date} -0700"
+    export_data("imported from #{dir}")
+    puts "from :#{last_mark}" if last_mark
+
+    puts 'deleteall'
+    Dir.glob("**/*").each do |file|
+        next if !File.file?(file)
+        inline_data(file)
+    end
+    mark
+end
+
+# Loop through the directories
+last_mark = nil
+Dir.chdir(ARGV[0]) do
+    Dir.glob("*").each do |dir|
+        next if File.file?(dir)
+
+        # move into the target directory
+        Dir.chdir(dir) do
+            last_mark = print_export(dir, last_mark)
+        end
+    end
+end</code></pre>
+</div>
+</div>
+<div>
+<p>Если вы выполните этот скрипт, он выведет примерно следующее:</p>
+</div>
+<div>
+<div>
+<pre><code>$ ruby import.rb /opt/import_from
+commit refs/heads/master
+mark :1
+committer John Doe &lt;john@example.com&gt; 1388649600 -0700
+data 29
+imported from back_2014_01_02deleteall
+M 644 inline README.md
+data 28
+# Hello
+
+This is my readme.
+commit refs/heads/master
+mark :2
+committer John Doe &lt;john@example.com&gt; 1388822400 -0700
+data 29
+imported from back_2014_01_04from :1
+deleteall
+M 644 inline main.rb
+data 34
+#!/bin/env ruby
+
+puts "Hey there"
+M 644 inline README.md
+(...)</code></pre>
+</div>
+</div>
+<div>
+<p>Чтобы импортировать репозиторий перенаправьте этот вывод в команду <code>git fast-import</code>, запущенную в каталоге с целевым Git-репозиторием.
+Вы можете создать новый каталог, выполнить в нём <code>git init</code>, а затем запустить свой скрипт:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git init
+Initialized empty Git repository in /opt/import_to/.git/
+$ ruby import.rb /opt/import_from | git fast-import
+git-fast-import statistics:
+---------------------------------------------------------------------
+Alloc'd objects:       5000
+Total objects:           13 (         6 duplicates                  )
+      blobs  :            5 (         4 duplicates          3 deltas of          5 attempts)
+      trees  :            4 (         1 duplicates          0 deltas of          4 attempts)
+      commits:            4 (         1 duplicates          0 deltas of          0 attempts)
+      tags   :            0 (         0 duplicates          0 deltas of          0 attempts)
+Total branches:           1 (         1 loads     )
+      marks:           1024 (         5 unique    )
+      atoms:              2
+Memory total:          2344 KiB
+       pools:          2110 KiB
+     objects:           234 KiB
+---------------------------------------------------------------------
+pack_report: getpagesize()            =       4096
+pack_report: core.packedGitWindowSize = 1073741824
+pack_report: core.packedGitLimit      = 8589934592
+pack_report: pack_used_ctr            =         10
+pack_report: pack_mmap_calls          =          5
+pack_report: pack_open_windows        =          2 /          2
+pack_report: pack_mapped              =       1457 /       1457
+---------------------------------------------------------------------</code></pre>
+</div>
+</div>
+<div>
+<p>Как вы можете видеть, после успешного завершения <code>fast-import</code> выводит некоторую статистику о проделанной работе.
+В этом случае, вы импортировали 13 объектов в 4-х коммитах одной ветки.
+Теперь можете выполнить <code>git log</code> просмотреть созданную историю коммитов:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git log -2
+commit 3caa046d4aac682a55867132ccdfbe0d3fdee498
+Author: John Doe &lt;john@example.com&gt;
+Date:   Tue Jul 29 19:39:04 2014 -0700
+
+    imported from current
+
+commit 4afc2b945d0d3c8cd00556fbe2e8224569dc9def
+Author: John Doe &lt;john@example.com&gt;
+Date:   Mon Feb 3 01:00:00 2014 -0700
+
+    imported from back_2014_02_03</code></pre>
+</div>
+</div>
+<div>
+<p>Вот он: ваш новый классный Git репозиторий!
+Обратите внимание, ваш рабочий каталог пуст, активная ветка не выбрана.
+Переключимся на ветку <code>master</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ ls
+$ git reset --hard master
+HEAD is now at 3caa046 imported from current
+$ ls
+README.md main.rb</code></pre>
+</div>
+</div>
+<div>
+<p>Функциональность <code>fast-import</code> гораздо шире описанного: он поддерживает права доступа к файлам, двоичные файлы, множественные ветки и их слияния, метки, индикатор прогресса и ещё кучу вещей.
+Несколько примеров более сложных сценариев использования <code>fast-import</code> можно найти в каталоге <code>contrib/fast-import</code> исходного кода Git.</p>
+</div>
+</div>
+<div>
+<h2 id="b-_заключение">Заключение</h2>
+<div>
+<div>
+<p>После всего вышесказанного вы должны чувствовать себя уверенно, используя Git как клиент для других систем контроля версий или импортируя практически любой существующий репозиторий в Git без потери данных.
+Следующая глава раскроет перед вами внутреннюю механику Git, так что вы будете способны контролировать каждый байт данных, если это потребуется.</p>
+</div>
+</div>
+</div>

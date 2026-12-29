@@ -1,0 +1,437 @@
+<div>
+<h3 id="b-_git_и_mercurial">Git и Mercurial</h3>
+<div>
+<p>
+
+Вселенная распределённых систем контроля версий не заканчивается на Git.
+На самом деле, существуют и другие системы, каждая со своим подходом к управлению версиями.
+На втором месте по популярности после Git находится Mercurial и у этих систем много общего.</p>
+</div>
+<div>
+<p>К счастью, если вам нравится Git, но приходится работать с Mercurial-репозиторием, существует способ использовать Git-клиент для работы с Mercurial.
+Учитывая тот факт, что Git работает с серверами через концепцию «удалённых репозиториев» (remotes), неудивительно, что работа с Mercurial-репозиторием происходит через своего рода обёртку над «удалённым репозиторием».
+Проект, добавляющий такую интероперабельность, называется <code>git-remote-hg</code> и расположен по адресу <a href="https://github.com/felipec/git-remote-hg" target="_blank" rel="noopener noreferrer">https://github.com/felipec/git-remote-hg</a>.</p>
+</div>
+<div>
+<h4 id="b-_git_remote_hg">git-remote-hg</h4>
+<div>
+<p>Для начала необходимо установить <code>git-remote-hg</code>.
+Ничего особенного — просто поместите файл в любое место, откуда он будет виден другим программам, типа:</p>
+</div>
+<div>
+<div>
+<pre><code>$ curl -o ~/bin/git-remote-hg \
+  https://raw.githubusercontent.com/felipec/git-remote-hg/master/git-remote-hg
+$ chmod +x ~/bin/git-remote-hg</code></pre>
+</div>
+</div>
+<div>
+<p>…предполагая, что <code>~/bin</code> включён в <code>$PATH</code>.
+Есть ещё одна зависимость: библиотека <code>mercurial</code> для Python.
+Если у вас установлен Python, просто выполните:</p>
+</div>
+<div>
+<div>
+<pre><code>$ pip install mercurial</code></pre>
+</div>
+</div>
+<div>
+<p>(Если же у вас ещё нет Python, пора исправить это: скачайте установщик с <a href="https://www.python.org/" target="_blank" rel="noopener noreferrer">https://www.python.org/</a>.)</p>
+</div>
+<div>
+<p>Ну и наконец понадобится сам клиент Mercurial.
+Если он ещё не установлен — скачайте и установите с <a href="https://www.mercurial-scm.org/" target="_blank" rel="noopener noreferrer">https://www.mercurial-scm.org/</a>.</p>
+</div>
+<div>
+<p>Теперь можно отжигать!
+Всё что потребуется — репозиторий Mercurial с которым вы можете работать.
+К счастью, подойдёт любой, так что мы воспользуемся репозиторием «привет, мир», используемом для обучения работе с Mercurial.</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg clone http://selenic.com/repo/hello /tmp/hello</code></pre>
+</div>
+</div>
+</div>
+<div>
+<h4 id="b-_основы">Основы</h4>
+<div>
+<p>Теперь, когда у нас есть подходящий «серверный» репозиторий, мы готовы разобрать типичные приёмы работы с Mercurial.
+Как вы увидите, эти две системы очень похожи, так что всё пройдёт гладко.</p>
+</div>
+<div>
+<p>Как и всегда, вначале мы клонируем репозиторий:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git clone hg::/tmp/hello /tmp/hello-git
+$ cd /tmp/hello-git
+$ git log --oneline --graph --decorate
+* ac7955c (HEAD, origin/master, origin/branches/default, origin/HEAD, refs/hg/origin/branches/default, refs/hg/origin/bookmarks/master, master) Create a makefile
+* 65bb417 Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Наверняка вы обратили внимание, что мы использовали обыкновенный <code>git clone</code>.
+Это потому, что <code>git-remote-hg</code> работает на довольно низком уровне, подобно тому, как в Git реализован HTTP/S протокол (<code>git-remote-hg</code> служит как бы в качестве «помощника» для работы с удалённым репозиторием по новому протоколу (<code>hg</code>), расширяя базовые возможности Git).
+Подобно Git, Mercurial рассчитан на то, что каждый клиент хранит полную копию репозитория со всей историей, поэтому приведённая выше команда выполняет полное копирование со всей историей и делает это достаточно быстро.</p>
+</div>
+<div>
+<p><code>git log</code> показывает два коммита, на последний из которых указывает довольно много ссылок.
+На самом деле, не все из них реально существуют.
+Давайте-ка посмотрим, что хранится внутри каталога <code>.git</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ tree .git/refs
+.git/refs
+├── heads
+│   └── master
+├── hg
+│   └── origin
+│       ├── bookmarks
+│       │   └── master
+│       └── branches
+│           └── default
+├── notes
+│   └── hg
+├── remotes
+│   └── origin
+│       └── HEAD
+└── tags
+
+9 directories, 5 files</code></pre>
+</div>
+</div>
+<div>
+<p><code>git-remote-hg</code> пытается нивелировать различия между Git и Mercurial, преобразовывая форматы за кулисами.
+Ссылки на объекты в удалённом репозитории хранятся в каталоге <code>refs/hg</code>.
+Например, <code>refs/hg/origin/branches/default</code> — это Git-ссылка, содержащая SHA-1 <code>ac7955c</code> — коммит на который ссылается ветка <code>master</code>.
+Таким образом, каталог <code>refs/hg</code> — это что-то типа <code>refs/remotes/origin</code>, с той разницей, что здесь же отдельно хранятся закладки и ветки Mercurial.</p>
+</div>
+<div>
+<p>Файл <code>notes/hg</code> — отправная точка для выяснения соответствия между хешами коммитов в Git и идентификаторами ревизий в Mercurial.
+Давайте посмотрим что там:</p>
+</div>
+<div>
+<div>
+<pre><code>$ cat notes/hg
+d4c10386...
+
+$ git cat-file -p d4c10386...
+tree 1781c96...
+author remote-hg &lt;&gt; 1408066400 -0800
+committer remote-hg &lt;&gt; 1408066400 -0800
+
+Notes for master
+
+$ git ls-tree 1781c96...
+100644 blob ac9117f...	65bb417...
+100644 blob 485e178...	ac7955c...
+
+$ git cat-file -p ac9117f
+0a04b987be5ae354b710cefeba0e2d9de7ad41a9</code></pre>
+</div>
+</div>
+<div>
+<p>Итак, <code>refs/notes/hg</code> указывает на дерево, которое содержит список других объектов и имён.
+Команда <code>git ls-tree</code> выводит права доступа, тип, хеш и имя файла для содержимого дерева.
+Наконец, добравшись до первого элемента дерева, мы обнаружим, что это блоб с названием <code>ac9117f</code> (SHA-1 коммита, на которую указывает ветка <code>master</code>), содержащий <code>0a04b98</code> (идентификатор последней ревизии ветки <code>default</code> в Mercurial).</p>
+</div>
+<div>
+<p>Всё это немного запутанно, но хорошие новости в том, что, по большому счёту, нам не нужно беспокоится об организации данных в git-remote-hg.
+В целом, работа с Mercurial сервером не сильно отличается от работы с Git сервером.</p>
+</div>
+<div>
+<p>Ещё одна вещь, которую следует учитывать: список игнорируемых файлов.
+Mercurial и Git используют очень похожие механизмы для таких списков, но всё же хранить <code>.gitignore</code> в Mercurial репозитории — не самая удачная идея.
+К счастью, в Git есть механизм игнорирования специфичных для локальной копии репозитория файлов, а формат списка исключений в Mercurial совместим с Git, так что можно просто скопировать <code>.hgignore</code> кое-куда:</p>
+</div>
+<div>
+<div>
+<pre><code>$ cp .hgignore .git/info/exclude</code></pre>
+</div>
+</div>
+<div>
+<p>Файл <code>.git/info/exclude</code> работает подобно <code>.gitignore</code>, но не фиксируется в истории изменений.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_рабочий_процесс">Рабочий процесс</h4>
+<div>
+<p>Предположим, вы проделали некую работу, зафиксировали изменения в ветке <code>master</code> и готовы отправить изменения в удалённый репозиторий.
+Вот как выглядит репозиторий сейчас:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git log --oneline --graph --decorate
+* ba04a2a (HEAD, master) Update makefile
+* d25d16f Goodbye
+* ac7955c (origin/master, origin/branches/default, origin/HEAD, refs/hg/origin/branches/default, refs/hg/origin/bookmarks/master) Create a makefile
+* 65bb417 Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Наша ветка <code>master</code> опережает <code>origin/master</code> на два коммита, пока что они есть лишь в локальном репозитории.
+Давайте посмотрим, вдруг кто-нибудь сделал важные изменения:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git fetch
+From hg::/tmp/hello
+   ac7955c..df85e87  master     -&gt; origin/master
+   ac7955c..df85e87  branches/default -&gt; origin/branches/default
+$ git log --oneline --graph --decorate --all
+* 7b07969 (refs/notes/hg) Notes for default
+* d4c1038 Notes for master
+* df85e87 (origin/master, origin/branches/default, origin/HEAD, refs/hg/origin/branches/default, refs/hg/origin/bookmarks/master) Add some documentation
+| * ba04a2a (HEAD, master) Update makefile
+| * d25d16f Goodbye
+|/
+* ac7955c Create a makefile
+* 65bb417 Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Из-за того, что мы использовали флаг <code>--all</code>, выводятся ссылки «notes», используемые внутри <code>git-remote-hg</code>, можно не обращать на них внимания.
+В остальном, ничего необычного: <code>origin/master</code> продвинулся на один коммит и история разошлась.
+В отличие от остальных систем контроля версий, рассматриваемых в этой главе, Mercurial умеет работать со слияниями, так что мы не будет вытворять никаких фокусов.</p>
+</div>
+<div>
+<div>
+<pre><code>$ git merge origin/master
+Auto-merging hello.c
+Merge made by the 'recursive' strategy.
+ hello.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git log --oneline --graph --decorate
+*   0c64627 (HEAD, master) Merge remote-tracking branch 'origin/master'
+|\
+| * df85e87 (origin/master, origin/branches/default, origin/HEAD, refs/hg/origin/branches/default, refs/hg/origin/bookmarks/master) Add some documentation
+* | ba04a2a Update makefile
+* | d25d16f Goodbye
+|/
+* ac7955c Create a makefile
+* 65bb417 Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Отлично!
+Мы запустили все тесты, они прошли, так что всё готово для отправки изменений на удалённый сервер:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git push
+To hg::/tmp/hello
+   df85e87..0c64627  master -&gt; master</code></pre>
+</div>
+</div>
+<div>
+<p>Вот и всё!
+Если теперь посмотреть на Mercurial репозиторий, мы не увидим там ничего необычного:</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg log -G --style compact
+o    5[tip]:4,2   dc8fa4f932b8   2014-08-14 19:33 -0700   ben
+|\     Merge remote-tracking branch 'origin/master'
+| |
+| o  4   64f27bcefc35   2014-08-14 19:27 -0700   ben
+| |    Update makefile
+| |
+| o  3:1   4256fc29598f   2014-08-14 19:27 -0700   ben
+| |    Goodbye
+| |
+@ |  2   7db0b4848b3c   2014-08-14 19:30 -0700   ben
+|/     Add some documentation
+|
+o  1   82e55d328c8c   2005-08-26 01:21 -0700   mpm
+|    Create a makefile
+|
+o  0   0a04b987be5a   2005-08-26 01:20 -0700   mpm
+     Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Набор изменений <em>2</em> был произведён Mercurial, а изменения <em>3</em> и <em>4</em> внесены <code>git-remote-hg</code> после отправки изменений, сделанных через Git.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_ветки_и_закладки">Ветки и закладки</h4>
+<div>
+<p>В Git есть только один тип веток: указатель, который передвигается «вперёд» по мере коммита изменений.
+В Mercurial такие указатели называются «закладки» и ведут себя схожим с Git образом.</p>
+</div>
+<div>
+<p>Понятие «ветка» в Mercurial означает немного другое.
+Название ветки, в которой происходят изменения, <em>записывается внутри каждого набора изменений</em> и, таким образом, навсегда остаётся в истории.
+Например, вот один из коммитов, произведённых в ветке <code>develop</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg log -l 1
+changeset:   6:8f65e5e02793
+branch:      develop
+tag:         tip
+user:        Ben Straub &lt;ben@straub.cc&gt;
+date:        Thu Aug 14 20:06:38 2014 -0700
+summary:     More documentation</code></pre>
+</div>
+</div>
+<div>
+<p>Обратите внимание на строку, начинающуюся с «branch».
+Git устроен по-другому (на самом деле, оба типа веток могут быть представлены как ссылки в Git), но <code>git-remote-hg</code> вынужден понимать разницу, потому что нацелен на работу с Mercurial.</p>
+</div>
+<div>
+<p>Создание «закладок» Mercurial не сложнее создания простых веток в Git.
+Вот что мы делаем в Git:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git checkout -b featureA
+Switched to a new branch 'featureA'
+$ git push origin featureA
+To hg::/tmp/hello
+ * [new branch]      featureA -&gt; featureA</code></pre>
+</div>
+</div>
+<div>
+<p>А со стороны Mercurial это выглядит так:</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg bookmarks
+   featureA                  5:bd5ac26f11f9
+$ hg log --style compact -G
+@  6[tip]   8f65e5e02793   2014-08-14 20:06 -0700   ben
+|    More documentation
+|
+o    5[featureA]:4,2   bd5ac26f11f9   2014-08-14 20:02 -0700   ben
+|\     Merge remote-tracking branch 'origin/master'
+| |
+| o  4   0434aaa6b91f   2014-08-14 20:01 -0700   ben
+| |    update makefile
+| |
+| o  3:1   318914536c86   2014-08-14 20:00 -0700   ben
+| |    goodbye
+| |
+o |  2   f098c7f45c4f   2014-08-14 20:01 -0700   ben
+|/     Add some documentation
+|
+o  1   82e55d328c8c   2005-08-26 01:21 -0700   mpm
+|    Create a makefile
+|
+o  0   0a04b987be5a   2005-08-26 01:20 -0700   mpm
+     Create a standard 'hello, world' program</code></pre>
+</div>
+</div>
+<div>
+<p>Обратите внимание на метку <code>[featureA]</code> на пятой ревизии.
+Таким образом, со стороны Git «закладки» выглядят как обычные ветки с одним лишь исключением: нельзя удалить закладку через Git (это одно из ограничений обёрток для взаимодействия с другими системами контроля версий).</p>
+</div>
+<div>
+<p>Можно работать и с полноценными ветками Mercurial — просто поместите Git ветку в пространство имён <code>branches</code>:</p>
+</div>
+<div>
+<div>
+<pre><code>$ git checkout -b branches/permanent
+Switched to a new branch 'branches/permanent'
+$ vi Makefile
+$ git commit -am 'A permanent change'
+$ git push origin branches/permanent
+To hg::/tmp/hello
+ * [new branch]      branches/permanent -&gt; branches/permanent</code></pre>
+</div>
+</div>
+<div>
+<p>Вот как это будет выглядеть со стороны Mercurial:</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg branches
+permanent                      7:a4529d07aad4
+develop                        6:8f65e5e02793
+default                        5:bd5ac26f11f9 (inactive)
+$ hg log -G
+o  changeset:   7:a4529d07aad4
+|  branch:      permanent
+|  tag:         tip
+|  parent:      5:bd5ac26f11f9
+|  user:        Ben Straub &lt;ben@straub.cc&gt;
+|  date:        Thu Aug 14 20:21:09 2014 -0700
+|  summary:     A permanent change
+|
+| @  changeset:   6:8f65e5e02793
+|/   branch:      develop
+|    user:        Ben Straub &lt;ben@straub.cc&gt;
+|    date:        Thu Aug 14 20:06:38 2014 -0700
+|    summary:     More documentation
+|
+o    changeset:   5:bd5ac26f11f9
+|\   bookmark:    featureA
+| |  parent:      4:0434aaa6b91f
+| |  parent:      2:f098c7f45c4f
+| |  user:        Ben Straub &lt;ben@straub.cc&gt;
+| |  date:        Thu Aug 14 20:02:21 2014 -0700
+| |  summary:     Merge remote-tracking branch 'origin/master'
+[...]</code></pre>
+</div>
+</div>
+<div>
+<p>Имя ветки «permanent» было записано внутри набора изменений с номером <em>7</em>.</p>
+</div>
+<div>
+<p>Итак, со стороны Git работа с обеими типами Mercurial веток выглядит одинаково: переключаемся на ветку, фиксируем изменения, забираем чужие наработки, производим слияния и отправляем изменения в репозиторий как обычно.
+И ещё: Mercurial не поддерживает изменение истории, только добавление новых изменений.
+Вот как будет выглядеть Mercurial репозиторий после интерактивного изменения истории и «принудительной» её отправки назад:</p>
+</div>
+<div>
+<div>
+<pre><code>$ hg log --style compact -G
+o  10[tip]   99611176cbc9   2014-08-14 20:21 -0700   ben
+|    A permanent change
+|
+o  9   f23e12f939c3   2014-08-14 20:01 -0700   ben
+|    Add some documentation
+|
+o  8:1   c16971d33922   2014-08-14 20:00 -0700   ben
+|    goodbye
+|
+| o  7:5   a4529d07aad4   2014-08-14 20:21 -0700   ben
+| |    A permanent change
+| |
+| | @  6   8f65e5e02793   2014-08-14 20:06 -0700   ben
+| |/     More documentation
+| |
+| o    5[featureA]:4,2   bd5ac26f11f9   2014-08-14 20:02 -0700   ben
+| |\     Merge remote-tracking branch 'origin/master'
+| | |
+| | o  4   0434aaa6b91f   2014-08-14 20:01 -0700   ben
+| | |    update makefile
+| | |
++---o  3:1   318914536c86   2014-08-14 20:00 -0700   ben
+| |      goodbye
+| |
+| o  2   f098c7f45c4f   2014-08-14 20:01 -0700   ben
+|/     Add some documentation
+|
+o  1   82e55d328c8c   2005-08-26 01:21 -0700   mpm
+|    Create a makefile
+|
+o  0   0a04b987be5a   2005-08-26 01:20 -0700   mpm
+     Create a standard "hello, world" program</code></pre>
+</div>
+</div>
+<div>
+<p>Были созданы изменения <em>8</em>, <em>9</em> и <em>10</em> и теперь они принадлежат ветке <code>permanent</code>, но старые изменения никуда не делись.
+Это может <strong>очень</strong> удивить ваших коллег, привыкших к Mercurial, так что старайтесь так не делать.</p>
+</div>
+</div>
+<div>
+<h4 id="b-_заключение">Заключение</h4>
+<div>
+<p>Git и Mercurial довольно похожи, их относительно просто можно «подружить».
+Если вы будете избегать изменения уже опубликованной истории (это в целом хорошая идея, не только в контексте взаимодействия с Mercurial), вы даже не заметите что работаете с другой системой контроля версий.</p>
+</div>
+</div>
+</div>
