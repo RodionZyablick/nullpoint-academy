@@ -377,8 +377,7 @@ Licensed under CC BY-SA 4.0. The adapted text is under the same licence.
 https://creativecommons.org/licenses/by-sa/4.0/
 
 The Rust Programming Language, by Steve Klabnik and Carol Nichols, with
-contributions from the Rust community, Russian translation (chapters 1-16 and
-appendices). https://github.com/rust-lang-ru/book
+contributions from the Rust community, Russian translation. https://github.com/rust-lang-ru/book
 Dual-licensed under MIT and Apache 2.0, used here under MIT:
 
 Copyright (c) 2010 The Rust Project Developers
